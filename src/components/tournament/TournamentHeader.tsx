@@ -6,6 +6,8 @@ import { generateNextRound, setTournamentStatus } from "@/lib/actions";
 import { fmt, plural, type Dict, type Lang } from "@/lib/i18n";
 import { formatDate, roundComplete } from "@/lib/queries";
 import type { Database } from "@/lib/types";
+import { tournamentRules } from "@/lib/rules";
+import { RulesButton } from "./RulesButton";
 import type { TournamentView } from "./view";
 
 /** Title, meta line, the organising buttons (members only) and the round progress strip. */
@@ -57,6 +59,8 @@ export function TournamentHeader({
         }
         actions={
           <>
+            {/* First and for everyone, guests included, while the club rules apply to this tournament (bindingRules). */}
+            {t.bindingRules && <RulesButton title={msg.tournaments.rules.title} sections={tournamentRules(t, msg.tournaments.rules, msg.tournaments.tiebreaks)} />}
             {running && (
               <Link href="/tv" target="_blank" className="btn" title={msg.common.tvHint}>
                 <Icon name="tv" className="h-4 w-4" /> {msg.common.tv}

@@ -5,6 +5,7 @@ import { Section } from "@/components/ui";
 import { deleteTournament, updateTournament } from "@/lib/actions";
 import type { Dict } from "@/lib/i18n";
 import { tiebreakPresets } from "@/lib/queries";
+import { EXTRA_RULES_MAX } from "@/lib/rules";
 import type { TournamentView } from "./view";
 
 /** Shown only while the format select says knockout; pure CSS, so the fields still submit (and are ignored) otherwise. */
@@ -126,6 +127,27 @@ export function TournamentSettingsCard({ view, msg }: { view: TournamentView; ms
             </label>
           </>
         )}
+        <div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="bindingRules" defaultChecked={!!t.bindingRules} /> {msg.tournaments.rules.switchLabel}
+          </label>
+          <p className="text-xs text-muted mt-1">{msg.tournaments.rules.switchHint}</p>
+        </div>
+        <div>
+          <label htmlFor="f-tournaments-form-extraRules" className="label">
+            {msg.tournaments.rules.extraLabel}
+          </label>
+          <textarea
+            id="f-tournaments-form-extraRules"
+            name="extraRules"
+            rows={4}
+            maxLength={EXTRA_RULES_MAX}
+            defaultValue={t.extraRules ?? ""}
+            placeholder={msg.tournaments.rules.extraPlaceholder}
+            className="w-full"
+          />
+          <p className="text-xs text-muted mt-1">{msg.tournaments.rules.extraHint}</p>
+        </div>
         <SubmitButton className="btn" pendingText={msg.common.saving}>
           {f.saveSettings}
         </SubmitButton>

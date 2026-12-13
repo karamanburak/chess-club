@@ -77,8 +77,9 @@ export function RoundTable({
   const result = (r: Row) => {
     if (!r.g) return <span className="text-loss text-xs">{msg.tournaments.game.missing}</span>;
     if (finished) return <span className="font-mono">{resultLabel(r.g.result)}</span>;
-    if (admin || r.mine) {
-      return <ResultButtons gameId={r.g.id} current={r.g.result} names={{ white: r.wn, black: r.bn }} allowSwap />;
+    // A board closed as unplayed is settled for its two players; only the admin corrects it.
+    if (admin || (r.mine && r.res !== "-/-")) {
+      return <ResultButtons gameId={r.g.id} current={r.g.result} names={{ white: r.wn, black: r.bn }} allowSwap allowDouble={admin} />;
     }
     return (
       <span className="font-mono" title={msg.common.onlyOwnBoard}>

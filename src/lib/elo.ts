@@ -1,9 +1,19 @@
 import type { Database, Game, GameResult, Player } from "./types";
 
+/** The results a board can be given by its players. The double forfeit is the organiser's alone: `DOUBLE_FORFEIT`. */
 export const RESULTS: GameResult[] = ["1-0", "0-1", "1/2-1/2", "+/-", "-/+"];
 
+/** Neither side played: both score 0. The two scores of a game do not always add up to 1, so never use `1 - score`. */
+export const DOUBLE_FORFEIT: GameResult = "-/-";
+
 export function isForfeit(result: GameResult | null): boolean {
-  return result === "+/-" || result === "-/+";
+  return result === "+/-" || result === "-/+" || result === DOUBLE_FORFEIT;
+}
+
+/** True when `color` did not play the game: the side a forfeit went against, both sides of a double forfeit. */
+export function forfeitedBy(result: GameResult | null, color: "white" | "black"): boolean {
+  if (result === DOUBLE_FORFEIT) return true;
+  return color === "white" ? result === "-/+" : result === "+/-";
 }
 
 export function expectedScore(rating: number, opponent: number): number {
@@ -25,6 +35,7 @@ export const PROVISIONAL_GAMES = 10;
 
 export function scoreFor(result: GameResult, color: "white" | "black"): number {
   if (result === "1/2-1/2") return 0.5;
+  if (result === DOUBLE_FORFEIT) return 0;
   const whiteWins = result === "1-0" || result === "+/-";
   if (whiteWins) return color === "white" ? 1 : 0;
   return color === "white" ? 0 : 1;

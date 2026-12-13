@@ -27,8 +27,10 @@ describe("standings", () => {
     const { d, t } = setup();
     const rows = standings(d, t);
     const by = Object.fromEntries(rows.map((r) => [r.playerId, r]));
-    // a 2.5, c 1.5, then b and d tied on 1: b wins the buchholz tiebreak.
-    expect(rows.map((r) => r.playerId)).toEqual(["a", "c", "b", "d"]);
+    // a 2.5, c 1.5, then b and d tied on 1: b has the better buchholz, but did not turn up for a board and stands below d.
+    expect(rows.map((r) => r.playerId)).toEqual(["a", "c", "d", "b"]);
+    expect(by.b.forfeitsLost).toBe(1);
+    expect(by.d.forfeitsLost).toBe(0);
     expect(by.a.points).toBe(2.5);
     expect(by.b.points).toBe(1);
     expect(by.c.points).toBe(1.5);
@@ -62,9 +64,10 @@ describe("standings", () => {
 
   test("tiebreak order decides between equal scores", () => {
     const { d, t } = setup();
-    // With "wins" before "buchholz", b (2 wins) must still sit behind c (1.5 points) but above d.
+    // With "wins" before "buchholz", b (2 wins) still sits behind c (1.5 points), and behind d too: a forfeit loss
+    // puts a player below everyone on the same points, ahead of any tiebreak.
     const rows = standings(d, { ...t, tiebreaks: ["wins", "buchholz"] });
-    expect(rows.map((r) => r.playerId)).toEqual(["a", "c", "b", "d"]);
+    expect(rows.map((r) => r.playerId)).toEqual(["a", "c", "d", "b"]);
     // Sonneborn-Berger for a: beat b (1) twice → 2, half of c's 1.5 → 0.75, total 2.75
     expect(rows[0].sonneborn).toBe(2.75);
   });
