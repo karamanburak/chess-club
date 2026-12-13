@@ -3,7 +3,7 @@ import { clubTimeZone, localMonth } from "./time";
 import { fmt, localeOf, type Dict, type Lang } from "./i18n";
 import { tournaments as tournamentMessages } from "./i18n/messages/tournaments";
 import { EMPTY_COLOR, pairKey, type ColorStats } from "./pairing";
-import { countsForRating, isForfeit, performanceRating, scoreFor } from "./elo";
+import { countsForRating, forfeitedBy, isForfeit, performanceRating, scoreFor } from "./elo";
 
 /* ------------------------------------------------------------------ */
 /* Basics                                                              */
@@ -300,6 +300,8 @@ export interface StandingRow {
   blackWins: number;
   byes: number;
   forfeitsWon: number;
+  /** Boards the player did not turn up for (lost by forfeit, double forfeits included). Ranks last among equal points. */
+  forfeitsLost: number;
   withdrawn: boolean;
   buchholz: number;
   sonneborn: number;
@@ -330,6 +332,7 @@ export function standings(db: Database, t: Tournament): StandingRow[] {
       blackWins: 0,
       byes: 0,
       forfeitsWon: 0,
+      forfeitsLost: 0,
       withdrawn: withdrawn.has(id),
       buchholz: 0,
       sonneborn: 0,
@@ -341,7 +344,7 @@ export function standings(db: Database, t: Tournament): StandingRow[] {
     });
   }
 
-  const perGame: { a: string; b: string; sa: number; g: Game }[] = [];
+  const perGame: { a: string; b: string; sa: number; sb: number; g: Game }[] = [];
   const oppRatings = new Map<string, number[]>();
   const ratedScore = new Map<string, number>();
 
@@ -362,8 +365,9 @@ export function standings(db: Database, t: Tournament): StandingRow[] {
       const w = rows.get(g.whiteId);
       const b = rows.get(g.blackId);
       const sw = scoreFor(g.result, "white");
+      const sb = scoreFor(g.result, "black"); // not 1 - sw: a double forfeit gives both sides 0
       const forfeit = isForfeit(g.result);
-      perGame.push({ a: g.whiteId, b: g.blackId, sa: sw, g });
+      perGame.push({ a: g.whiteId, b: g.blackId, sa: sw, sb, g });
       if (w) {
         w.points += sw;
         w.games += 1;
@@ -374,25 +378,27 @@ export function standings(db: Database, t: Tournament): StandingRow[] {
           if (forfeit) w.forfeitsWon++;
         } else if (sw === 0) w.losses++;
         else w.draws++;
+        if (forfeitedBy(g.result, "white")) w.forfeitsLost++;
         if (!forfeit) {
           oppRatings.set(g.whiteId, [...(oppRatings.get(g.whiteId) ?? []), g.blackRatingBefore ?? players.get(g.blackId)?.rating ?? 0]);
           ratedScore.set(g.whiteId, (ratedScore.get(g.whiteId) ?? 0) + sw);
         }
       }
       if (b) {
-        b.points += 1 - sw;
+        b.points += sb;
         b.games += 1;
         b.opponents.push(g.whiteId);
-        b.roundScores[idx] = (b.roundScores[idx] ?? 0) + (1 - sw);
-        if (sw === 0) {
+        b.roundScores[idx] = (b.roundScores[idx] ?? 0) + sb;
+        if (sb === 1) {
           b.wins++;
           b.blackWins++;
           if (forfeit) b.forfeitsWon++;
-        } else if (sw === 1) b.losses++;
+        } else if (sb === 0) b.losses++;
         else b.draws++;
+        if (forfeitedBy(g.result, "black")) b.forfeitsLost++;
         if (!forfeit) {
           oppRatings.set(g.blackId, [...(oppRatings.get(g.blackId) ?? []), g.whiteRatingBefore ?? players.get(g.whiteId)?.rating ?? 0]);
-          ratedScore.set(g.blackId, (ratedScore.get(g.blackId) ?? 0) + (1 - sw));
+          ratedScore.set(g.blackId, (ratedScore.get(g.blackId) ?? 0) + sb);
         }
       }
     }
@@ -409,12 +415,12 @@ export function standings(db: Database, t: Tournament): StandingRow[] {
     }, 0);
     r.performance = performanceRating(oppRatings.get(r.playerId) ?? [], ratedScore.get(r.playerId) ?? 0);
   }
-  for (const { a, b, sa } of perGame) {
+  for (const { a, b, sa, sb } of perGame) {
     const ra = rows.get(a);
     const rb = rows.get(b);
     if (ra && rb) {
       ra.sonneborn += sa === 1 ? rb.points : sa === 0.5 ? rb.points / 2 : 0;
-      rb.sonneborn += sa === 0 ? ra.points : sa === 0.5 ? ra.points / 2 : 0;
+      rb.sonneborn += sb === 1 ? ra.points : sb === 0.5 ? ra.points / 2 : 0;
     }
   }
   // Direct encounter: among players tied on points, points scored against each other.
@@ -423,10 +429,10 @@ export function standings(db: Database, t: Tournament): StandingRow[] {
   for (const group of byPoints.values()) {
     if (group.length < 2) continue;
     const ids = new Set(group.map((r) => r.playerId));
-    for (const { a, b, sa } of perGame) {
+    for (const { a, b, sa, sb } of perGame) {
       if (ids.has(a) && ids.has(b)) {
         rows.get(a)!.direct += sa;
-        rows.get(b)!.direct += 1 - sa;
+        rows.get(b)!.direct += sb;
       }
     }
   }
@@ -442,6 +448,9 @@ export function standings(db: Database, t: Tournament): StandingRow[] {
   const order = t.tiebreaks.length ? t.tiebreaks : ["buchholz", "wins"];
   return [...rows.values()].sort((a, b) => {
     if (b.points !== a.points) return b.points - a.points;
+    // Club rule (tournaments with `bindingRules`), ahead of every tiebreak: among equal points, whoever did not turn
+    // up for a board stands below those who played.
+    if (t.bindingRules && a.forfeitsLost !== b.forfeitsLost) return a.forfeitsLost - b.forfeitsLost;
     for (const k of order) {
       const d = keyOf[k as TiebreakKey](b) - keyOf[k as TiebreakKey](a);
       if (d !== 0) return d;
@@ -476,7 +485,7 @@ export function crosstable(db: Database, t: Tournament): Map<string, Map<string,
       const sw = scoreFor(g.result, "white");
       const forfeit = isForfeit(g.result);
       push(g.whiteId, g.blackId, { score: sw, color: "white", round: round.number, forfeit });
-      push(g.blackId, g.whiteId, { score: 1 - sw, color: "black", round: round.number, forfeit });
+      push(g.blackId, g.whiteId, { score: scoreFor(g.result, "black"), color: "black", round: round.number, forfeit });
     }
   }
   return table;
@@ -767,12 +776,13 @@ export function matchState(
     }
     played++;
     const sw = scoreFor(g.result, "white");
+    const sb = scoreFor(g.result, "black");
     if (g.whiteId === m.a) {
       scoreA += sw;
-      scoreB += 1 - sw;
+      scoreB += sb;
     } else {
       scoreB += sw;
-      scoreA += 1 - sw;
+      scoreA += sb;
     }
   }
   const walkover = (!!m.a && !m.b) || (!m.a && !!m.b);

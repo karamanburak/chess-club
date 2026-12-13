@@ -1,7 +1,10 @@
 import type { Lockout } from "./lockout";
 
-/** "+/-" = white wins by forfeit, "-/+" = black wins by forfeit. Forfeits count for standings, not for Elo. */
-export type GameResult = "1-0" | "0-1" | "1/2-1/2" | "+/-" | "-/+";
+/**
+ * "+/-" = white wins by forfeit, "-/+" = black wins by forfeit, "-/-" = neither side played (double forfeit: both score
+ * 0, tournament boards only, entered by the admin). Forfeits count for standings, not for Elo.
+ */
+export type GameResult = "1-0" | "0-1" | "1/2-1/2" | "+/-" | "-/+" | "-/-";
 
 export type TiebreakKey = "buchholz" | "sonneborn" | "direct" | "progressive" | "wins" | "blackwins";
 
@@ -123,6 +126,14 @@ export interface Tournament {
   /** Seeding order used to derive the Berger round-robin schedule. Set when the tournament starts. */
   rrOrder?: string[];
   knockout?: KnockoutConfig;
+  /**
+   * The club rules apply to this tournament: the Rules button shows, a round's "play by" day is binding (deadlines.ts)
+   * and whoever did not play ranks last among equal points. Set on every new tournament, switchable by the admin;
+   * tournaments from before the rules have no flag and run as they always did. No migrate() default on purpose.
+   */
+  bindingRules?: boolean;
+  /** The admin's own rules for this tournament, one per line; shown after the derived ones (rules.ts). Optional, no migrate() default. */
+  extraRules?: string;
   rounds: Round[];
   createdAt: string;
 }

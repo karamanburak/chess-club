@@ -78,6 +78,7 @@ export function tournament(participantIds: string[], extra: Partial<Tournament> 
     byePoints: 1,
     participantIds,
     withdrawnIds: [],
+    bindingRules: true,
     rounds: [],
     createdAt: "2026-01-01T00:00:00.000Z",
     ...extra,

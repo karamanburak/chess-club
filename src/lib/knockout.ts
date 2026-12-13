@@ -2,7 +2,7 @@ import { newId } from "./db";
 import { UserError } from "./errors";
 import { makeGame } from "./games";
 import { assignColors, bracketSeedOrder, nextPowerOfTwo } from "./pairing";
-import { scoreFor } from "./elo";
+import { DOUBLE_FORFEIT, scoreFor } from "./elo";
 import { activeParticipants, colorStats, knockoutRounds, matchState, playerMap } from "./queries";
 import type { Database, KnockoutMatch, Tournament } from "./types";
 
@@ -34,7 +34,7 @@ export function addMatchGame(db: Database, t: Tournament, m: KnockoutMatch, roun
   round.pairings.push({ board, whiteId: g.whiteId, blackId: g.blackId, gameId: g.id });
 }
 
-/** Who goes through when both sides of a match withdrew: the better seed, side A when neither has one. */
+/** Who goes through when both sides of a match withdrew or neither played it (double forfeit): the better seed, side A when neither has one. */
 function doubleWalkoverWinner(m: KnockoutMatch): string | null {
   const seedA = m.seedA ?? Number.POSITIVE_INFINITY;
   const seedB = m.seedB ?? Number.POSITIVE_INFINITY;
@@ -79,6 +79,8 @@ export function syncKnockout(db: Database, t: Tournament) {
     let scoreA = 0;
     let scoreB = 0;
     let allPlayed = true;
+    // A double forfeit ("-/-") in the match: no tiebreak game is added for it, a level score sends the better seed through.
+    const unplayed = m.gameIds.some((id) => games.get(id)?.result === DOUBLE_FORFEIT);
     m.gameIds.forEach((id, i) => {
       const g = games.get(id);
       if (!g) {
@@ -87,11 +89,12 @@ export function syncKnockout(db: Database, t: Tournament) {
       }
       if (g.result) {
         const sw = scoreFor(g.result, "white");
-        scoreA += g.whiteId === m.a ? sw : 1 - sw;
-        scoreB += g.whiteId === m.a ? 1 - sw : sw;
+        const sb = scoreFor(g.result, "black");
+        scoreA += g.whiteId === m.a ? sw : sb;
+        scoreB += g.whiteId === m.a ? sb : sw;
         return;
       }
-      if (i >= base && !(allPlayed && scoreA === scoreB)) stale.add(id);
+      if (i >= base && (unplayed || !(allPlayed && scoreA === scoreB))) stale.add(id);
       allPlayed = false;
     });
     dropGames(db, round, m, stale);
@@ -101,7 +104,9 @@ export function syncKnockout(db: Database, t: Tournament) {
       m.winnerId = null;
       continue;
     }
-    if (st.scoreA === st.scoreB) {
+    if (st.scoreA === st.scoreB && unplayed) {
+      m.winnerId = doubleWalkoverWinner(m);
+    } else if (st.scoreA === st.scoreB) {
       m.winnerId = null;
       addMatchGame(db, t, m, round); // tiebreak, colors swapped
       const added = db.games.at(-1);

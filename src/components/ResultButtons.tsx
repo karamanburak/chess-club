@@ -13,10 +13,13 @@ const main: { value: GameResult; label: string; title: "whiteWins" | "draw" | "b
   { value: "1/2-1/2", label: "½", title: "draw" },
   { value: "0-1", label: "0–1", title: "blackWins" },
 ];
-const extra: { value: GameResult; label: string; title: "blackForfeit" | "whiteForfeit"; absent: "blackAbsent" | "whiteAbsent" }[] = [
-  { value: "+/-", label: "+ / –", title: "blackForfeit", absent: "blackAbsent" },
-  { value: "-/+", label: "– / +", title: "whiteForfeit", absent: "whiteAbsent" },
+type Extra = { value: GameResult; label: string; short: string; title: "blackForfeit" | "whiteForfeit" | "bothForfeit"; absent: "blackAbsent" | "whiteAbsent" | "bothAbsent" };
+const extra: Extra[] = [
+  { value: "+/-", label: "+ / –", short: "+/–", title: "blackForfeit", absent: "blackAbsent" },
+  { value: "-/+", label: "– / +", short: "–/+", title: "whiteForfeit", absent: "whiteAbsent" },
 ];
+/** Neither side played: offered to the admin on tournament boards only (`allowDouble`). */
+const double: Extra = { value: "-/-", label: "– / –", short: "–/–", title: "bothForfeit", absent: "bothAbsent" };
 
 export function ResultButtons({
   gameId,
@@ -26,6 +29,7 @@ export function ResultButtons({
   names,
   allowSwap,
   allowClear = true,
+  allowDouble,
 }: {
   gameId: string;
   current: GameResult | null;
@@ -36,6 +40,8 @@ export function ResultButtons({
   allowSwap?: boolean;
   /** False for friendlies: a recorded game keeps a result, clicking the active one does nothing. */
   allowClear?: boolean;
+  /** Adds "not played" (both 0 points) to the menu: the admin on a tournament board. */
+  allowDouble?: boolean;
 }) {
   const [value, setOptimistic] = useOptimistic(current);
   const [pending, start] = useTransition();
@@ -88,7 +94,7 @@ export function ResultButtons({
         return;
       }
       if (names) {
-        const label = target ? (target === "1/2-1/2" ? t.pairing.draw : fmt(t.pairing.nameWins, { name: target === "1-0" || target === "+/-" ? names.white : names.black })) : t.pairing.resultCleared;
+        const label = target ? (target === "-/-" ? t.pairing.bothAbsent : target === "1/2-1/2" ? t.pairing.draw : fmt(t.pairing.nameWins, { name: target === "1-0" || target === "+/-" ? names.white : names.black })) : t.pairing.resultCleared;
         toast.push({
           text: `${label} · ${names.white} – ${names.black}`,
           tone: "ok",
@@ -102,7 +108,9 @@ export function ResultButtons({
   };
 
   const base = size === "lg" ? "px-4 py-2.5 text-base rounded-xl min-w-16" : "px-2.5 py-1.5 text-xs rounded-md min-w-11";
-  const isForfeit = value === "+/-" || value === "-/+";
+  const options = allowDouble ? [...extra, double] : extra;
+  // A stored double forfeit shows on the trigger even where it cannot be chosen.
+  const forfeit = [...extra, double].find((o) => o.value === value);
 
   return (
     <div className={`relative inline-flex items-center gap-1 transition-opacity ${pending ? "opacity-60" : ""}`} role="group" aria-label={t.common.result}>
@@ -135,13 +143,13 @@ export function ResultButtons({
         disabled={disabled}
         onClick={() => setMenu(!menu, menu)}
         title={t.pairing.forfeitMore}
-        aria-label={isForfeit ? `${t.pairing[value === "+/-" ? "blackForfeit" : "whiteForfeit"]} · ${t.pairing.forfeitMore}` : t.pairing.forfeitMore}
+        aria-label={forfeit ? `${t.pairing[forfeit.title]} · ${t.pairing.forfeitMore}` : t.pairing.forfeitMore}
         aria-haspopup="menu"
         aria-expanded={menu}
         aria-controls={menu ? menuId : undefined}
-        className={`inline-flex items-center justify-center font-mono border transition-all cursor-pointer disabled:opacity-40 ${base} ${isForfeit ? "bg-accent text-accent-fg border-accent" : "bg-transparent text-muted border-transparent hover:border-line"}`}
+        className={`inline-flex items-center justify-center font-mono border transition-all cursor-pointer disabled:opacity-40 ${base} ${forfeit ? "bg-accent text-accent-fg border-accent" : "bg-transparent text-muted border-transparent hover:border-line"}`}
       >
-        {isForfeit ? (value === "+/-" ? "+/–" : "–/+") : <Icon name="more" className="h-4 w-4" />}
+        {forfeit ? forfeit.short : <Icon name="more" className="h-4 w-4" />}
       </button>
       {menu && (
         <>
@@ -154,7 +162,7 @@ export function ResultButtons({
             onKeyDown={onMenuKey}
             className="absolute right-0 top-full mt-1 z-40 card p-1.5 min-w-56 flex flex-col gap-0.5 shadow-xl fade-up"
           >
-            {extra.map((o) => (
+            {options.map((o) => (
               <button key={o.value} type="button" role="menuitem" tabIndex={-1} onClick={() => choose(o.value)} className="btn btn-sm btn-ghost justify-start" title={t.pairing[o.title]}>
                 <span className="font-mono w-10 text-left" aria-hidden>{o.label}</span>
                 <span className="text-muted">{t.pairing[o.absent]}</span>

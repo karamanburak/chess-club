@@ -10,7 +10,9 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { BACKUP_NAME_RE, deleteBackup, migrate, mutate, newId, readBackup, readDb, replaceDb, snapshotLabel, takeSnapshot, wasPersisted } from "./db";
 import { mergeCheck, mergePlayers as mergeRecords, type MergeProblem } from "./merge";
 import { challengeCheck, drawColors, effectiveStatus, expireChallenges, gameBySession, involves, nextSessionColors, openBetween, parseSession, PAST_GRACE_MS, pruneChallenges, recordable, sessionScore, TIME_CONTROL_RE, type ChallengeProblem } from "./challenges";
-import { RESULTS, recomputeRatings } from "./elo";
+import { DOUBLE_FORFEIT, RESULTS, recomputeRatings } from "./elo";
+import { reopenRound } from "./deadlines";
+import { EXTRA_RULES_MAX } from "./rules";
 import { generatePairings, nextPowerOfTwo, roundRobinSchedule, shuffle } from "./pairing";
 import {
   activeParticipants,
@@ -47,7 +49,7 @@ import { slackLine, type SlackFacts } from "./slack-lines";
 import { puzzleOfTheDay } from "./puzzles";
 import { isSolution } from "./puzzle-stats";
 import { requestOrigin } from "./request-url";
-import { dayOf, localDay, localStamp, zonedToUtc } from "./time";
+import { dayOf, daysFromToday, localDay, localStamp, zonedToUtc } from "./time";
 import { carrySchedules, cleanDay, PLACE_MAX, schedulableIn } from "./schedule";
 import { currentSeason, seasonTable } from "./club";
 import type { Challenge, Database, Game, GameResult, PairingMode, TiebreakKey, Tournament } from "./types";
@@ -1490,11 +1492,17 @@ export async function setGameResult(gameId: string, result: GameResult | null) {
   return attempt(async () => {
     const E = await msgs();
     const who = await whoActs();
-    if (result !== null) parseResult(result, E);
+    // "Neither side played" is the organiser's verdict on a tournament board, never something a player enters.
+    const double = result === DOUBLE_FORFEIT;
+    if (double && !who.admin) throw new UserError(E.doubleForfeitAdminOnly);
+    if (result !== null && !double) parseResult(result, E);
     await mutate((db) => {
       const g = db.games.find((x) => x.id === gameId);
       if (!g) return;
       if (!mayEditGame(who, g)) throw new UserError(who.me ? E.notYourGame : E.claimFirst);
+      if (double && !g.tournamentId) throw new UserError(E.doubleForfeitTournamentOnly);
+      // A board closed as unplayed (by the deadline or the admin) is settled for its two players: the admin corrects it.
+      if (g.result === DOUBLE_FORFEIT && !who.admin) throw new UserError(E.boardClosed);
       // Friendlies (incl. challenge results) are recorded once by the players; changing them afterwards is a correction, admin only.
       const friendly = !g.tournamentId && !g.sessionId;
       if (friendly && !who.admin) throw new UserError(E.friendlyAdminOnly);
@@ -1596,6 +1604,7 @@ export async function createTournament(fd: FormData) {
         byePoints: byePointsFrom(fd, db.settings.byePoints),
         participantIds,
         withdrawnIds: [],
+        bindingRules: true,
         rounds: [],
         createdAt: new Date().toISOString(),
       };
@@ -1628,6 +1637,15 @@ export async function updateTournament(id: string, fd: FormData) {
       if (str(fd, "date")) t.date = str(fd, "date");
       t.timeControl = str(fd, "timeControl");
       t.tiebreaks = tiebreaksFrom(fd, t.tiebreaks);
+      // The admin's own rules for this tournament (rules.ts shows them after the derived ones); empty removes them.
+      if (fd.has("extraRules")) {
+        const extra = str(fd, "extraRules").slice(0, EXTRA_RULES_MAX);
+        if (extra) t.extraRules = extra;
+        else delete t.extraRules;
+        // Same form: the switch for the club rules (Rules button, binding deadlines, no-shows last).
+        if (fd.get("bindingRules") === "on") t.bindingRules = true;
+        else delete t.bindingRules;
+      }
       if (t.pairingMode !== "roundrobin" && t.pairingMode !== "knockout") {
         t.plannedRounds = Math.max(Math.max(1, t.rounds.length), Math.min(MAX_ROUNDS, Math.round(num(fd, "plannedRounds", t.plannedRounds))));
       }
@@ -1849,6 +1867,7 @@ export async function setRoundDeadline(id: string, roundNumber: number, fd: Form
   return run(async () => {
     await requireMember();
     const E = await msgs();
+    const who = await whoActs();
     const raw = str(fd, "deadline");
     const day = raw ? cleanDay(raw) : null;
     if (raw && !day) throw new UserError(E.deadlineInvalid);
@@ -1858,9 +1877,15 @@ export async function setRoundDeadline(id: string, roundNumber: number, fd: Form
       if (!t || !round) return;
       if (t.status === "finished") throw new UserError(E.tournamentFinished);
       if ((round.deadline ?? null) === day) return;
+      // With the club rules on, the day is binding (deadlines.ts closes the unplayed boards after it): a past one would forfeit them at once.
+      if (t.bindingRules && day && (daysFromToday(day) ?? -1) < 0) throw new UserError(E.deadlinePast);
+      // Once the day has passed the round is closed: only the admin extends it, which reopens the unplayed boards.
+      const passed = !!t.bindingRules && !!round.deadline && (daysFromToday(round.deadline) ?? 0) < 0;
+      if (passed && !who.admin) throw new UserError(E.deadlineAdminOnly);
       if (day) round.deadline = day;
       else delete round.deadline;
-      log(db, `Tournament "${t.name}": round ${roundNumber} ${day ? `to be played by ${day}` : "has no deadline any more"}`);
+      const reopened = passed ? reopenRound(db, t, roundNumber) : 0;
+      log(db, `Tournament "${t.name}": round ${roundNumber} ${day ? `to be played by ${day}` : "has no deadline any more"}${reopened ? `, ${reopened} unplayed ${reopened === 1 ? "board" : "boards"} reopened` : ""}`);
     });
     revalidateAll();
   });
@@ -1890,6 +1915,9 @@ export async function setGameSchedule(gameId: string, mode: "set" | "clear", fd:
       if (!mayEditGame(who, g)) throw new UserError(who.me ? E.scheduleNotYours : E.claimFirst);
       const t = schedulableIn(db, g);
       if (!t) throw new UserError(E.gameNotSchedulable);
+      // The round's "play by" day is binding, so a date after it would be forfeited before it is played.
+      const playBy = t.bindingRules ? t.rounds.find((r) => r.number === g.round)?.deadline : undefined;
+      if (at && playBy && dayOf(at) > playBy) throw new UserError(fmt(E.scheduleAfterDeadline, { date: playBy }));
       if ((g.scheduledAt ?? null) === at && (at === null || (g.place ?? "") === place)) return;
       const pair = `${nameOf(db, g.whiteId)} – ${nameOf(db, g.blackId)}`;
       if (at) {

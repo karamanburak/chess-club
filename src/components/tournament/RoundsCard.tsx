@@ -11,7 +11,9 @@ import { formatDate, roundHasResults } from "@/lib/queries";
 import { deadlineState } from "@/lib/schedule";
 import { nameOf } from "@/lib/score";
 import type { Database, Tournament } from "@/lib/types";
+import { tournamentRules, type RuleSection } from "@/lib/rules";
 import { EditRound } from "./EditRound";
+import { RulesButton } from "./RulesButton";
 import { RoundTable } from "./RoundTable";
 import type { TournamentView } from "./view";
 
@@ -163,7 +165,7 @@ function CurrentRound({
       }
       flush
     >
-      <DeadlineBar tournamentId={t.id} round={last} open={!lastComplete} canEdit={member && !finished} msg={msg} lang={lang} />
+      <DeadlineBar tournamentId={t.id} rules={t.bindingRules ? tournamentRules(t, msg.tournaments.rules, msg.tournaments.tiebreaks) : null} round={last} open={!lastComplete} canEdit={member && !finished} msg={msg} lang={lang} />
       {editing ? (
         <EditRound t={t} round={last} names={names} msg={msg} />
       ) : (
@@ -215,6 +217,7 @@ function RoundBar({ text, children }: { text: string; children: ReactNode }) {
  */
 function DeadlineBar({
   tournamentId,
+  rules,
   round,
   open,
   canEdit,
@@ -222,6 +225,8 @@ function DeadlineBar({
   lang,
 }: {
   tournamentId: string;
+  /** The tournament's rules, one click away from the deadline they explain; null while the club rules are off for it. */
+  rules: RuleSection[] | null;
   round: Tournament["rounds"][number];
   /** Boards still without a result: only then a passed deadline is "overdue". */
   open: boolean;
@@ -244,6 +249,7 @@ function DeadlineBar({
         ) : (
           <Pill tone={state === "soon" ? "accent" : "muted"}>{fmt(m.playBy, { date })}</Pill>
         ))}
+      {due && rules && <RulesButton link title={msg.tournaments.rules.title} sections={rules} />}
       {canEdit && (
         // Keyed on the stored day, so the form closes once a new one is saved.
         <details key={round.deadline ?? ""} className="group no-print open:basis-full">

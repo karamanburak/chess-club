@@ -3,6 +3,7 @@ import { dayOf, localDay } from "./time";
 import path from "node:path";
 import { cache } from "react";
 import { pickAvatar } from "./avatar";
+import { applyDeadlines } from "./deadlines";
 import { recomputeRatings } from "./elo";
 import { trimPuzzleSolves } from "./puzzle-stats";
 import type { ClubInfo, Database, TiebreakKey } from "./types";
@@ -190,10 +191,19 @@ export function pruneBackups(keep = KEEP_BACKUPS): string[] {
   return removed;
 }
 
+/**
+ * The live club state only (not backups): rounds whose "play by" day has passed get their unplayed boards closed.
+ * Like migrate() it reruns on every load until a save persists it, so reads and writes agree on what the deadline did.
+ */
+function settleDeadlines(db: Database): Database {
+  applyDeadlines(db);
+  return db;
+}
+
 const fileStorage: Storage = {
   async load() {
     try {
-      return { db: migrate(JSON.parse(fs.readFileSync(DB_PATH, "utf8"))), version: 0 };
+      return { db: settleDeadlines(migrate(JSON.parse(fs.readFileSync(DB_PATH, "utf8")))), version: 0 };
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") {
         const db = emptyDb();
@@ -285,7 +295,7 @@ const postgresStorage: Storage = {
   async load() {
     const q = await sql();
     const rows = (await q`SELECT version, data FROM club_state WHERE id = 1`) as { version: number; data: unknown }[];
-    if (rows.length) return { db: migrate(rows[0].data), version: rows[0].version };
+    if (rows.length) return { db: settleDeadlines(migrate(rows[0].data)), version: rows[0].version };
     const db = emptyDb();
     await q`INSERT INTO club_state (id, version, data) VALUES (1, 0, ${JSON.stringify(db)}::jsonb) ON CONFLICT (id) DO NOTHING`;
     return this.load();

@@ -1,11 +1,12 @@
 import type { GameResult } from "./types";
 
-/** "1-0" → "1–0", draws as "½–½", forfeits as "+ / –". Client-safe (no server imports). */
+/** "1-0" → "1–0", draws as "½–½", forfeits as "+ / –" (double: "– / –"). Client-safe (no server imports). */
 export function resultLabel(result: GameResult | null): string {
   if (!result) return "–";
   if (result === "1/2-1/2") return "½–½";
   if (result === "+/-") return "+ / –";
   if (result === "-/+") return "– / +";
+  if (result === "-/-") return "– / –";
   return result.replace("-", "–");
 }
 
