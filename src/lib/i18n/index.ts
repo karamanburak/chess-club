@@ -24,7 +24,6 @@ import { players } from "./messages/players";
 import { puzzle } from "./messages/puzzle";
 import { stats } from "./messages/stats";
 import { tournaments } from "./messages/tournaments";
-import { tv } from "./messages/tv";
 
 export type Lang = "en" | "de";
 export const LANGS: readonly Lang[] = ["en", "de"];
@@ -47,7 +46,6 @@ function build(lang: Lang) {
     me: me[lang],
     errors: errors[lang],
     club: club[lang],
-    tv: tv[lang],
     challenges: challenges[lang],
     puzzle: puzzle[lang],
   };

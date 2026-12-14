@@ -156,7 +156,7 @@ export interface ClubSession {
   rounds: SessionRound[];
 }
 
-/** Who we are: shown in the header, on the home page and on the TV screen. */
+/** Who we are: shown in the header, and on the home page. */
 export interface ClubInfo {
   name: string;
   /** Free text, e.g. "Thursdays 18:00, Room 3.14". */

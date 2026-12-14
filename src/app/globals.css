@@ -59,7 +59,7 @@
   --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
 }
 
-/* Faint chessboard, for the hero and the TV header. */
+/* Faint chessboard, for the hero. */
 .board-texture {
   background-image:
     linear-gradient(45deg, var(--square) 25%, transparent 25%, transparent 75%, var(--square) 75%),

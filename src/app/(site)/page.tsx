@@ -98,9 +98,6 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <Link href="/tournaments" className="btn">
               {member ? t.home.newTournament : t.home.tournaments}
             </Link>
-            <Link href="/tv" target="_blank" className="btn btn-ghost" title={t.common.tvHint} aria-label={t.common.tv}>
-              <Icon name="tv" className="h-4 w-4" />
-            </Link>
           </div>
         </div>
         {overdue && (
