@@ -3,6 +3,7 @@ import { dayOf, localDay } from "./time";
 import path from "node:path";
 import { cache } from "react";
 import { pickAvatar } from "./avatar";
+import { stateCache, type StateRow } from "./db-cache";
 import { applyDeadlines } from "./deadlines";
 import { recomputeRatings } from "./elo";
 import { trimPuzzleSolves } from "./puzzle-stats";
@@ -288,14 +289,26 @@ async function sql(): Promise<Sql> {
   return sqlClient;
 }
 
+/** The state text this instance last saw, so reads download it only after a change. */
+const held = stateCache();
+
 /** The day this instance last made sure the daily snapshot exists. */
 let dailyDoneFor = "";
 
 const postgresStorage: Storage = {
   async load() {
     const q = await sql();
-    const rows = (await q`SELECT version, data FROM club_state WHERE id = 1`) as { version: number; data: unknown }[];
-    if (rows.length) return { db: settleDeadlines(migrate(rows[0].data)), version: rows[0].version };
+    // Only the version travels while this instance already holds that version's text (see db-cache.ts).
+    const rows = (await q`SELECT version, CASE WHEN version = ${held.known()} THEN NULL ELSE data::text END AS data FROM club_state WHERE id = 1`) as StateRow[];
+    if (rows.length) {
+      const text = held.take(rows[0]);
+      if (text === null) {
+        held.forget();
+        return this.load();
+      }
+      return { db: settleDeadlines(migrate(JSON.parse(text))), version: Number(rows[0].version) };
+    }
+    held.forget();
     const db = emptyDb();
     await q`INSERT INTO club_state (id, version, data) VALUES (1, 0, ${JSON.stringify(db)}::jsonb) ON CONFLICT (id) DO NOTHING`;
     return this.load();
@@ -313,8 +326,10 @@ const postgresStorage: Storage = {
       }
       dailyDoneFor = day;
     }
-    const updated = (await q`UPDATE club_state SET data = ${json}::jsonb, version = version + 1, updated_at = now() WHERE id = 1 AND version = ${expectedVersion} RETURNING version`) as unknown[];
-    return updated.length > 0;
+    const updated = (await q`UPDATE club_state SET data = ${json}::jsonb, version = version + 1, updated_at = now() WHERE id = 1 AND version = ${expectedVersion} RETURNING version`) as { version: number }[];
+    if (!updated.length) return false;
+    held.saved(Number(updated[0].version), json);
+    return true;
   },
   async listBackups() {
     const q = await sql();

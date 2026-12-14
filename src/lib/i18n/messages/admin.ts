@@ -79,7 +79,7 @@ const en = {
     meets: "Where & when",
     meetsPlaceholder: "e.g. Thursdays 18:00 · Room 3.14",
     notice: "Notice board",
-    noticePlaceholder: "Shown on the home page and the TV screen.",
+    noticePlaceholder: "Shown on the home page.",
     save: "Save identity",
   },
   // seasons
@@ -379,7 +379,7 @@ const de: typeof en = {
     meets: "Wo & wann",
     meetsPlaceholder: "z. B. donnerstags 18:00 · Raum 3.14",
     notice: "Aushang",
-    noticePlaceholder: "Wird auf der Startseite und dem TV-Bildschirm angezeigt.",
+    noticePlaceholder: "Wird auf der Startseite angezeigt.",
     save: "Vereinsdaten speichern",
   },
   seasons: {

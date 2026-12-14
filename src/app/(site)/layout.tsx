@@ -4,7 +4,7 @@ import { currentPlayerId, isAdmin } from "@/lib/auth";
 import { readDb } from "@/lib/db";
 import { pendingFor } from "@/lib/challenges";
 
-/** Everything except the TV screen: header, centered column, footer. */
+/** Header, centered column, footer. */
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const admin = await isAdmin();
   const db = await readDb();

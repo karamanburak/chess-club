@@ -264,7 +264,7 @@ function MobileTabs({ links, path, admin, member, waiting }: { links: NavLink[];
   const night: Entry = { ...byHref("/pairing"), label: t.nav.clubNightShort };
   const tabs = member ? [home, challenges, night, byHref("/players")] : [home, byHref("/tournaments"), night, byHref("/players")];
   const more: Entry[] = [...(member ? [byHref("/tournaments")] : []), byHref("/games"), byHref("/stats")];
-  const moreActive = more.some(here) || path.startsWith("/admin") || path.startsWith("/tv");
+  const moreActive = more.some(here) || path.startsWith("/admin");
   const tabActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
   const tabClass = (active: boolean) =>
@@ -351,14 +351,6 @@ function MobileTabs({ links, path, admin, member, waiting }: { links: NavLink[];
                   </Link>
                 </li>
               )}
-              <li className="flex">
-                <Link href="/tv" className="flex flex-1 flex-col items-center gap-2 rounded-2xl border border-line bg-panel-2 px-2 py-4 text-center transition-colors hover:bg-panel-3">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl border border-line bg-panel text-muted">
-                    <Icon name="tv" className="h-5 w-5" />
-                  </span>
-                  <span className="text-sm font-medium leading-tight">{t.nav.tvScreen}</span>
-                </Link>
-              </li>
             </ul>
           </div>
         </div>

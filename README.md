@@ -1,5 +1,7 @@
 # Chess Club
 
+[![ci](https://github.com/karamanburak/chess-club/actions/workflows/ci.yml/badge.svg)](https://github.com/karamanburak/chess-club/actions/workflows/ci.yml)
+
 **The whole club in one place: players and Elo, club nights, tournaments, seasons and a hall of fame.**
 Runs on one laptop from a JSON file, or on Vercel with a free Postgres database. No accounts. English and German,
 light and dark, phone friendly. Set up in ten minutes, used on club night from phones around the room.
@@ -53,7 +55,6 @@ Wi-Fi use `bun run dev:lan`; the Admin page shows the addresses and a QR code.
 | **Hall of Fame and stats** | Champions, tournament winners, player of the month, records, rating race, activity per month. |
 | **Identity without accounts** | Each device picks a face and a four-digit PIN once. Members start club nights, pair rounds and enter their own results; a device that has not picked a face only browses. |
 | **Challenges** | Propose a game to another member with date, time and place; they accept, decline or suggest another time. Agreed games show on the home page, export to Google Calendar or any calendar app, and turn into a friendly game with one tap once played. |
-| **TV screen** | `/tv` puts the live round and standings on the club room projector, refreshing every five seconds. |
 | **Phone first** | Bottom tab bar, board cards with full-width result buttons, installable as a web app. |
 | **Admin tools** | Snapshots, import and export, data health checks, duplicate merge, a danger zone with an undo path, activity log. |
 | **Two languages, two themes** | English and German, light and dark, both chosen per device. |
@@ -68,9 +69,9 @@ Wi-Fi use `bun run dev:lan`; the Admin page shows the addresses and a QR code.
 |---|---|
 | ![Player profile with rating history, achievements and rivals](docs/screenshots/player.jpg) | ![Hall of Fame with season table, title holders and most decorated](docs/screenshots/hall-of-fame.jpg) |
 
-| TV screen | Stats, dark theme |
-|---|---|
-| ![TV screen with the live round and standings](docs/screenshots/tv.jpg) | ![Club statistics in the dark theme](docs/screenshots/stats-dark.jpg) |
+| Stats, dark theme |
+|---|
+| ![Club statistics in the dark theme](docs/screenshots/stats-dark.jpg) |
 
 ## How it works
 

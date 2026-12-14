@@ -61,11 +61,6 @@ export function TournamentHeader({
           <>
             {/* First and for everyone, guests included, while the club rules apply to this tournament (bindingRules). */}
             {t.bindingRules && <RulesButton title={msg.tournaments.rules.title} sections={tournamentRules(t, msg.tournaments.rules, msg.tournaments.tiebreaks)} />}
-            {running && (
-              <Link href="/tv" target="_blank" className="btn" title={msg.common.tvHint}>
-                <Icon name="tv" className="h-4 w-4" /> {msg.common.tv}
-              </Link>
-            )}
             {member && !finished && (
               <form action={generateNextRound.bind(null, t.id)}>
                 <SubmitButton

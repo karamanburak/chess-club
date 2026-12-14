@@ -160,9 +160,6 @@ export default async function PairingPage({ searchParams }: PageProps<"/pairing"
                 <Icon name="flag" className="h-4 w-4" /> {t.pairing.closeNight}
               </ConfirmButton>
             )}
-            <Link href="/tv" target="_blank" className="btn" title={t.common.tvHint}>
-              <Icon name="tv" className="h-4 w-4" /> {t.common.tv}
-            </Link>
           </>
         }
       />

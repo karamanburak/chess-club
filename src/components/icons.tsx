@@ -25,7 +25,7 @@ export function KnightMark({ className = "", mono = false, ...rest }: SVGProps<S
   );
 }
 
-export type IconName = "crown" | "pawn" | "rook" | "users" | "list" | "chart" | "trophy" | "sun" | "moon" | "shield" | "swords" | "flag" | "shuffle" | "download" | "edit" | "pin" | "refresh" | "chevron" | "tv" | "settings" | "more" | "clock" | "bolt" | "flame" | "trend" | "sparkle" | "bell" | "knight" | "bishop" | "queen" | "star" | "ticket" | "medal" | "gem" | "hat" | "sword" | "scale" | "owl" | "coffee" | "arrow-left" | "arrow-right" | "close" | "swap" | "check" | "exit";
+export type IconName = "crown" | "pawn" | "rook" | "users" | "list" | "chart" | "trophy" | "sun" | "moon" | "shield" | "swords" | "flag" | "shuffle" | "download" | "edit" | "pin" | "refresh" | "chevron" | "settings" | "more" | "clock" | "bolt" | "flame" | "trend" | "sparkle" | "bell" | "knight" | "bishop" | "queen" | "star" | "ticket" | "medal" | "gem" | "hat" | "sword" | "scale" | "owl" | "coffee" | "arrow-left" | "arrow-right" | "close" | "swap" | "check" | "exit";
 
 /** Small line icons, all on the same 24px grid and stroke, so the header reads as one family. */
 export function Icon({ name, className = "h-4 w-4", ...rest }: { name: IconName } & SVGProps<SVGSVGElement>) {
@@ -203,13 +203,6 @@ export function Icon({ name, className = "h-4 w-4", ...rest }: { name: IconName 
           <circle cx="5" cy="12" r="1.2" fill="currentColor" />
           <circle cx="12" cy="12" r="1.2" fill="currentColor" />
           <circle cx="19" cy="12" r="1.2" fill="currentColor" />
-        </svg>
-      );
-    case "tv":
-      return (
-        <svg {...common}>
-          <rect x="3" y="5" width="18" height="12" rx="2" />
-          <path d="M8 21h8M12 17v4" />
         </svg>
       );
     case "chevron":
