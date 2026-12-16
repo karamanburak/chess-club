@@ -17,6 +17,7 @@ jobs:
         with:
           bun-version: 1.4.2
       - run: bun install --frozen-lockfile
+      - run: bunx next typegen
       - run: bunx tsc --noEmit
       - run: bun run lint
       - run: bun test
