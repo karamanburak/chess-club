@@ -1,13 +1,14 @@
 "use server";
 import { localPath } from "./safe-path";
-import { keepInstallation } from "./export";
+import { exportable, keepInstallation } from "./export";
+import { offsiteTarget, sendOffsite, type OffsiteResult } from "./offsite";
 
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { BACKUP_NAME_RE, deleteBackup, migrate, mutate, newId, readBackup, readDb, replaceDb, snapshotLabel, takeSnapshot, wasPersisted } from "./db";
+import { BACKUP_NAME_RE, deleteBackup, migrate, mutate, newId, readBackup, readDb, readFresh, replaceDb, saveCount, snapshotLabel, takeSnapshot, wasPersisted } from "./db";
 import { mergeCheck, mergePlayers as mergeRecords, type MergeProblem } from "./merge";
 import { challengeCheck, drawColors, effectiveStatus, expireChallenges, gameBySession, involves, nextSessionColors, openBetween, parseSession, PAST_GRACE_MS, pruneChallenges, recordable, sessionScore, TIME_CONTROL_RE, type ChallengeProblem } from "./challenges";
 import { DOUBLE_FORFEIT, RESULTS, recomputeRatings } from "./elo";
@@ -115,12 +116,14 @@ interface Actor {
   push: PendingPush[];
   /** The claimed player acting. */
   me: string | null;
+  /** saveCount() when the action began: a higher one afterwards means it changed the club. */
+  saves: number;
 }
 
 const actor = new AsyncLocalStorage<Actor>();
 
 async function beginActor(): Promise<Actor> {
-  return { admin: await isAdmin(), origin: await requestOrigin(), notes: [], slack: [], push: [], me: await currentPlayerId() };
+  return { admin: await isAdmin(), origin: await requestOrigin(), notes: [], slack: [], push: [], me: await currentPlayerId(), saves: saveCount() };
 }
 
 /** A redirect() is a thrown signal, not a failure: the action's writes went through. */
@@ -147,6 +150,53 @@ function notifyPhone(a: Actor): void {
     ? a.push.filter((n) => wasPersisted(n.from) && !seen.has(`${n.playerId}|${n.body}`) && seen.add(`${n.playerId}|${n.body}`))
     : [];
   if (pushes.length) after(() => deliverPush(pushes));
+  if (saveCount() !== a.saves && offsiteTarget()) after(() => copyOffsite());
+}
+
+let offsiteQueue: Promise<void> = Promise.resolve();
+let offsiteWaiting = false;
+/** The club day this instance last wrote a failed off-site copy into the activity log (once a day is enough). */
+let offsiteFailedOn = "";
+
+/**
+ * Copies the club to the GitHub repository (offsite.ts) after a change. One copy runs at a time and at most one
+ * waits: a burst of results ends in one more copy of the final state instead of one per result.
+ */
+function copyOffsite(): Promise<void> {
+  if (offsiteWaiting) return offsiteQueue;
+  offsiteWaiting = true;
+  offsiteQueue = offsiteQueue.then(async () => {
+    offsiteWaiting = false;
+    const res = await pushOffsite();
+    if (!res || res.ok) return;
+    console.warn(`[offsite] ${res.error}`);
+    const day = localDay();
+    if (offsiteFailedOn === day) return;
+    offsiteFailedOn = day;
+    const text = `Off-site backup failed: ${res.error}`;
+    try {
+      const db = await mutate((db) => {
+        log(db, text);
+        return db;
+      });
+      if (ntfyTopic() && !db.settings.clubNotifyOff) await sendNotifications([{ text, title: db.settings.club.name, admin: false, url: "" }]);
+    } catch (e) {
+      console.warn(`[offsite] could not log the failure: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  });
+  return offsiteQueue;
+}
+
+/** Sends the stored state as it is now (the "with PINs" export). Null while no repository is configured. */
+async function pushOffsite(): Promise<OffsiteResult | null> {
+  const target = offsiteTarget();
+  if (!target) return null;
+  try {
+    const content = JSON.stringify(exportable(await readFresh(), { pins: true }), null, 2);
+    return await sendOffsite(target, content, `Backup ${localStamp(new Date().toISOString())}`);
+  } catch (e) {
+    return { ok: false, error: `The club could not be read (${e instanceof Error ? e.name : "error"})` };
+  }
 }
 
 /** Sends queued pushes to the subscriptions saved with that state, then forgets the ones the push service calls gone. */
@@ -552,6 +602,18 @@ export async function createSnapshot(fd: FormData) {
     await mutate((db) => log(db, `Snapshot ${name} taken`));
     revalidateAll();
     redirect("/admin?ok=snapshot");
+  });
+}
+
+/** Sends the off-site copy right now and says whether GitHub took it: the way to test the two variables. */
+export async function sendOffsiteNow() {
+  return run(async () => {
+    await requireAdmin();
+    const E = await msgs();
+    const res = await pushOffsite();
+    if (!res) throw new UserError(E.offsiteOff);
+    if (!res.ok) throw new UserError(fmt(E.offsiteFailed, { reason: res.error }));
+    redirect("/admin?ok=offsite");
   });
 }
 

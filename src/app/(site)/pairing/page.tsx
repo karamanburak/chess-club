@@ -164,7 +164,7 @@ export default async function PairingPage({ searchParams }: PageProps<"/pairing"
         }
       />
 
-      <AutoRefresh seconds={10} />
+      <AutoRefresh />
       {!member && round && !reveal && <GuestNotice className="mb-4" />}
       {(myBoard || myBye) && !reveal && (
         <div className="card mb-4 border-accent/50 bg-accent/5 flex items-center gap-3 no-print">

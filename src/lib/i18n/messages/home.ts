@@ -42,6 +42,13 @@ const en = {
   recentGames: "Recent games",
   noGamesYet: "No games yet",
   noGamesHint: "Results from club nights, tournaments and friendlies show up here.",
+  /** Morning reminders on the player's phone (reminders.ts). */
+  remind: {
+    game: "Today {time}: you play {opponent}{place}",
+    board: "Today {time}: {tournament}, you play {opponent}{place}",
+    deadlineToday: "Last day: {tournament}, round {round} against {opponent} is still open",
+    deadlineTomorrow: "Play by tomorrow: {tournament}, round {round} against {opponent}",
+  },
 };
 const de: typeof en = {
   nextNight: "Nächster Vereinsabend {when}",
@@ -85,5 +92,11 @@ const de: typeof en = {
   recentGames: "Letzte Partien",
   noGamesYet: "Noch keine Partien",
   noGamesHint: "Ergebnisse aus Vereinsabenden, Turnieren und Freundschaftspartien erscheinen hier.",
+  remind: {
+    game: "Heute {time}: du spielst gegen {opponent}{place}",
+    board: "Heute {time}: {tournament}, du spielst gegen {opponent}{place}",
+    deadlineToday: "Letzter Tag: {tournament}, Runde {round} gegen {opponent} ist noch offen",
+    deadlineTomorrow: "Bis morgen spielen: {tournament}, Runde {round} gegen {opponent}",
+  },
 };
 export const home = { en, de };

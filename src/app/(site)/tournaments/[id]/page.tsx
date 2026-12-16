@@ -50,7 +50,7 @@ export default async function TournamentPage({ params, searchParams }: PageProps
 
   return (
     <>
-      {t.status === "running" && <AutoRefresh seconds={10} />}
+      {t.status === "running" && <AutoRefresh />}
       <TournamentHeader db={db} view={view} member={member} msg={msg} lang={lang} />
 
       {!member && !finished && <GuestNotice className="mb-6" />}

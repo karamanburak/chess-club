@@ -107,6 +107,7 @@ flowchart LR
 | `NTFY_TOPIC` | Pushes every activity-log line to this [ntfy](https://ntfy.sh) topic, see *Phone notifications*. | empty |
 | `NTFY_URL` | Self-hosted ntfy server. | `https://ntfy.sh` |
 | `SLACK_WEBHOOK_URL` | Posts new, agreed and played challenges to one Slack channel, see *Slack channel*. | empty |
+| `BACKUP_GITHUB_REPO`, `BACKUP_GITHUB_TOKEN` | Commits the whole club as `club.json` to a private GitHub repository after every change (a copy outside the database), see `.env.example`. | empty |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Push notifications to members' own phones, see *Member notifications*. | empty |
 | `VAPID_SUBJECT` | A `mailto:` or `https:` contact the push services may use. | placeholder |
 | `NEXT_DIST_DIR` | Build folder, so a second instance does not fight the first one over `.next`. | `.next` |
@@ -192,6 +193,7 @@ anything else stay in the app.
 
 ```bash
 bun test                 # unit tests in src/lib/__tests__
+bun run e2e              # browser tests (Playwright) against a seeded instance on port 3001; uses the installed Chrome
 bunx tsc --noEmit
 bun run lint
 bun run build
