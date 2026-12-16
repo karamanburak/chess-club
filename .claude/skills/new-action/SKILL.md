@@ -1,11 +1,11 @@
 ---
 name: new-action
-description: Add or change a server action in src/lib/actions.ts the way this repo does it (run/attempt wrapper, requireAdmin, UserError, mutate + log + recomputeRatings/syncKnockout, revalidateAll). Use whenever a feature needs a new mutation, a new form submit, or a new button that changes data.
+description: Add or change a server action in src/lib/actions/<area>.ts the way this repo does it (run/attempt wrapper, requireAdmin, UserError, mutate + log + recomputeRatings/syncKnockout, revalidateAll). Use whenever a feature needs a new mutation, a new form submit, or a new button that changes data.
 ---
 
 # Adding a server action
 
-Every mutation lives in `src/lib/actions.ts` (`"use server"`). Follow the existing shape exactly; `addPlayer` and `setGameResult` are the two reference examples.
+Every mutation lives in one of the `"use server"` modules in `src/lib/actions/` (`admin`, `players`, `challenges`, `puzzle`, `games`, `tournaments`, `sessions`): put a new action into the module of its area. The helpers the template uses (`run`, `attempt`, `log`, `msgs`, `str`, `revalidateAll`, `requireMember`, …) come from `./core`; a helper two areas need goes into `core.ts` too, because a `"use server"` file may only export async functions. `src/lib/actions.ts` re-exports every module (`export *`), so pages and components keep importing from `@/lib/actions` and a new action needs no line there. Follow the existing shape exactly; `addPlayer` (`players.ts`) and `setGameResult` (`games.ts`) are the two reference examples.
 
 ## Template
 
