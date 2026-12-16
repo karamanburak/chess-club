@@ -37,6 +37,8 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          // Browsers ignore HSTS over plain HTTP, so the club Wi-Fi setup is unaffected; on Vercel it pins HTTPS.
+          ...(dev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=31536000" }]),
         ],
       },
     ];

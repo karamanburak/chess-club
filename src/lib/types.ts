@@ -189,6 +189,8 @@ export interface Settings {
   /** Switches on Admin (unset = on): "I am new, join the club", the admin's phone feed, challenge news in Slack. */
   selfSignupOff?: boolean;
   clubNotifyOff?: boolean;
+  /** Club day the morning reminders last went out (reminders.ts): once a day, however often the scheduler calls. */
+  remindedDay?: string;
   slackOff?: boolean;
   /** Admin switch: no Web Push to members' phones (unset = on, when VAPID keys are set). */
   pushOff?: boolean;

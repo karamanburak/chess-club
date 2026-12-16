@@ -38,7 +38,7 @@ const random = () => {
 };
 const pick = <T>(xs: T[]): T => xs[Math.floor(random() * xs.length)];
 
-const NAMES = ["Ada", "Bora", "Cem", "Defne", "Emre", "Feride", "Gökhan", "Hale", "Ilgaz", "Jale", "Kaan", "Leyla", "Mert", "Nil", "Ozan", "Pelin", "Rüzgar", "Selin", "Tuna", "Umut"];
+const NAMES = ["Alice", "Ben", "Clara", "Daniel", "Emma", "Felix", "Grace", "Henry", "Iris", "Jonas", "Kate", "Leo", "Mia", "Noah", "Olivia", "Paul", "Rosa", "Sam", "Tom", "Uma"];
 
 let seq = 0;
 let clock = Date.parse("2026-03-05T18:00:00.000Z");

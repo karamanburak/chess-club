@@ -1,10 +1,12 @@
-import { createSnapshot, importDatabase, mergePlayers, removeBackup, resetData, restoreBackup } from "@/lib/actions";
+import { createSnapshot, importDatabase, mergePlayers, removeBackup, resetData, restoreBackup, sendOffsiteNow } from "@/lib/actions";
 import { listBackups, STORAGE_KIND } from "@/lib/db";
 import type { HealthReport } from "@/lib/health";
+import { offsiteTarget } from "@/lib/offsite";
 import { fmt, plural } from "@/lib/i18n";
 import { getT } from "@/lib/lang";
 import { pickableWithGames } from "@/lib/pick";
 import { RESET_SCOPES, resetCounts } from "@/lib/reset";
+import { formatBytes, sizeLevel, sizePercent, stateBytes } from "@/lib/storage-size";
 import type { Database } from "@/lib/types";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { Icon } from "@/components/icons";
@@ -18,6 +20,9 @@ export async function AdminDataTab({ db, health }: { db: Database; health: Healt
   const { t } = await getT();
   const a = t.admin;
   const backups = await listBackups();
+  const offsite = offsiteTarget();
+  const bytes = stateBytes(db);
+  const level = sizeLevel(bytes);
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
@@ -49,6 +54,29 @@ export async function AdminDataTab({ db, health }: { db: Database; health: Healt
                 </SubmitButton>
               </div>
             </form>
+            <div className="flex flex-col gap-2 pt-3 border-t border-line">
+              <div className="flex items-baseline justify-between gap-3">
+                <div className="font-medium">{a.backup.sizeTitle}</div>
+                <div className="font-mono text-xs text-muted">{fmt(a.backup.sizeLine, { size: formatBytes(bytes), games: db.games.length, players: db.players.length })}</div>
+              </div>
+              <div className="h-1.5 rounded-full bg-panel-2 overflow-hidden" role="img" aria-label={formatBytes(bytes)}>
+                <div className={`h-full rounded-full ${level === "large" ? "bg-loss" : level === "watch" ? "bg-accent" : "bg-win"}`} style={{ width: `${Math.max(2, sizePercent(bytes))}%` }} />
+              </div>
+              <div className={`text-xs ${level === "large" ? "text-loss" : "text-muted"}`}>
+                {level === "large" ? a.backup.sizeLarge : level === "watch" ? a.backup.sizeWatch : a.backup.sizeOk}
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 pt-3 border-t border-line">
+              <div className="font-medium">{a.backup.offsiteTitle}</div>
+              <div className="text-xs text-muted">{offsite ? fmt(a.backup.offsiteOn, { repo: offsite.repo }) : a.backup.offsiteOff}</div>
+              {offsite && (
+                <form action={sendOffsiteNow}>
+                  <SubmitButton className="btn" pendingText={a.backup.offsiteSending}>
+                    {a.backup.offsiteSend}
+                  </SubmitButton>
+                </form>
+              )}
+            </div>
             <form action={createSnapshot} className="flex flex-col gap-2 pt-3 border-t border-line">
               <div className="font-medium">{a.backup.takeTitle}</div>
               <div className="text-xs text-muted">{a.backup.takeHint}</div>

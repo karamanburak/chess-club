@@ -8,7 +8,8 @@
     "start": "next start -p 5173",
     "lint": "eslint",
     "dev:lan": "next dev -H 0.0.0.0 -p 5173",
-    "test": "bun test"
+    "test": "bun test",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.1.0",
@@ -20,6 +21,7 @@
     "web-push": "3.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4",
     "@types/bun": "^1.4.2",
     "@types/node": "^20",

@@ -14,6 +14,8 @@ The script stops at the first failing step and prints that step's tail. Steps, i
 3. `bun run lint`
 4. `bun run build` (skipped with `--fast`; uses `NEXT_DIST_DIR=.next-check` so the running dev server is untouched)
 
+The browser tests are separate: `bun run e2e` (Playwright, `e2e/*.e2e.ts`, about a minute). They start their own seeded instance on port 3001 and never touch `data/` or the dev server. Run them after a change to a page, a form or a layout.
+
 ## Reporting
 
 - Say which steps passed and which failed. Quote the failing output in a code block; do not paraphrase compiler errors.

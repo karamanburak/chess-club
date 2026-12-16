@@ -15,6 +15,8 @@
 
 # next.js
 /.next/
+# every alternate build folder (.next-e2e, .next-check, .next-demo …): Tailwind scans anything not ignored here
+/.next-*/
 /out/
 
 # production
@@ -39,11 +41,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
-/.next-e2e/
 
 # club data (local JSON mode) – contains the admin hash and session secret, never commit
 /data/
 
 # demo club written by .claude/skills/seed-demo
 /.demo-data/
-/.next-check/
+
+# end-to-end tests (bun run e2e): seeded club, traces
+/.e2e-data/
+/test-results/
+/playwright-report/

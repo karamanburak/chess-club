@@ -368,6 +368,18 @@ const storage: Storage = STORAGE_KIND === "postgres" ? postgresStorage : fileSto
 /** Current state. Cached per request, so a page and its components share one read. */
 export const readDb = cache(async (): Promise<Database> => (await storage.load()).db);
 
+/** The state as it is stored right now, past the per-request cache: for work that runs after an action saved. */
+export async function readFresh(): Promise<Database> {
+  return (await storage.load()).db;
+}
+
+let saves = 0;
+
+/** How many saves this instance has made; an action compares before and after to learn whether it changed anything. */
+export function saveCount(): number {
+  return saves;
+}
+
 let chain: Promise<unknown> = Promise.resolve();
 
 /**
@@ -391,6 +403,7 @@ export function mutate<T>(fn: (db: Database) => T): Promise<T> {
       const result = fn(db);
       if (await storage.save(db, version)) {
         persisted.add(db);
+        saves++;
         return result;
       }
     }
@@ -418,6 +431,7 @@ export function replaceDb(next: Database | ((current: Database) => Database), la
       const value = typeof next === "function" ? next(db) : next;
       if (await storage.save(value, version)) {
         persisted.add(value);
+        saves++;
         return;
       }
     }
