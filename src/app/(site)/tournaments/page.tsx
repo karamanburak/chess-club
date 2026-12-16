@@ -49,6 +49,7 @@ export default async function TournamentsPage() {
 
       {!member && <GuestNotice className="mb-6" />}
       {/* The list is the page; creating a tournament is the header button (its form lives on /tournaments/new). */}
+      {/* A single tournament takes the full width: half a row next to an empty half leaves the header button hanging over a void. */}
       <div className="grid gap-4 md:grid-cols-2">
         <>
           {list.length === 0 ? (
@@ -65,7 +66,7 @@ export default async function TournamentsPage() {
                 <Link
                   key={t.id}
                   href={`/tournaments/${t.id}`}
-                  className={`card transition-colors flex flex-col gap-3 ${opponent ? "border-accent/60 bg-accent/[0.06] hover:border-accent" : "hover:border-muted/60"}`}
+                  className={`card transition-colors flex flex-col gap-3 ${list.length === 1 ? "md:col-span-2" : ""} ${opponent ? "border-accent/60 bg-accent/[0.06] hover:border-accent" : "hover:border-muted/60"}`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
