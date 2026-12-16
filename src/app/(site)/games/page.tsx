@@ -5,14 +5,14 @@ import { isAdmin } from "@/lib/auth";
 import { getT } from "@/lib/lang";
 import { fmt, plural } from "@/lib/i18n";
 import { deleteGame } from "@/lib/actions";
-import { completedGames, formatDateTime, formatMonth, monthsWithGames, playerMap, resultLabel } from "@/lib/queries";
+import { completedGames, formatDate, formatDateTime, formatMonth, monthsWithGames, playerMap, resultLabel } from "@/lib/queries";
 import { ConfirmButton } from "@/components/ConfirmButton";
 import { ResultButtons } from "@/components/ResultButtons";
 import { MonthSelect } from "@/components/MonthSelect";
 import { SearchBox } from "@/components/SearchBox";
 import { ColorDot, Empty, PageHeader, Pager, PlayerLink, RatingDelta, Section } from "@/components/ui";
 import { nameOf } from "@/lib/score";
-import { localMonth } from "@/lib/time";
+import { dayOf, localMonth } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 const PAGE = 50;
@@ -53,6 +53,10 @@ export default async function GamesPage({ searchParams }: PageProps<"/games">) {
     return s ? `/games?${s}` : "/games";
   };
   const pageHref = (n: number) => link({ page: n });
+
+  /** Phone list: games of the same club day and event sit under one heading. */
+  const groupKey = (g: (typeof games)[number]) =>
+    `${g.completedAt ? dayOf(g.completedAt) : ""}|${g.tournamentId ? `${g.tournamentId}#${g.round}` : (g.sessionId ?? "friendly")}|${g.rated}`;
 
   /** What both layouts need per game: names, who won, and the event cell. */
   const row = (g: (typeof games)[number]) => {
@@ -96,7 +100,10 @@ export default async function GamesPage({ searchParams }: PageProps<"/games">) {
           </Suspense>
         }
       />
-      <div className="flex flex-wrap items-center gap-2 mb-4 no-print">
+      {/* Two filters, two labelled rows: what kind of game, and which month. */}
+      <div className="flex flex-col gap-2 mb-4 no-print">
+        <div className="flex flex-wrap items-center gap-2">
+        <span className="stat-label w-14 shrink-0">{t.games.filterKind}</span>
         {[
           ["all", t.games.filterAll],
           ["night", t.games.filterNights],
@@ -108,11 +115,10 @@ export default async function GamesPage({ searchParams }: PageProps<"/games">) {
           </Link>
         ))}
         {/* One month only: the filter would repeat "All", so it stays away until there is a second month. */}
+        </div>
         {(months.length > 1 || month) && (
-          <>
-            <span className="mx-1 text-line" aria-hidden>
-              |
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="stat-label w-14 shrink-0">{t.games.filterMonth}</span>
             <Link href={link({ month: "" })} className={`btn btn-sm ${!month ? "btn-primary" : ""}`}>
               {t.games.anyMonth}
             </Link>
@@ -129,7 +135,7 @@ export default async function GamesPage({ searchParams }: PageProps<"/games">) {
                 placeholder={t.games.earlierMonths}
               />
             )}
-          </>
+          </div>
         )}
       </div>
 
@@ -140,14 +146,19 @@ export default async function GamesPage({ searchParams }: PageProps<"/games">) {
           <>
             {/* Phone: one card per game, no horizontal scrolling. */}
             <ul className="sm:hidden divide-y divide-line/60">
-              {games.map((g) => {
+              {games.map((g, i) => {
                 const r = row(g);
+                // Games of one day and one event (a round, a club night, friendlies) share a heading, so each game is one line.
+                const head = groupKey(g) !== (i > 0 ? groupKey(games[i - 1]) : null);
                 return (
-                  <li key={g.id} className="px-4 py-3 flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between gap-2 text-xs text-muted">
-                      <span className="whitespace-nowrap">{g.completedAt && formatDateTime(g.completedAt, lang)}</span>
-                      <span className="truncate">{r.event}</span>
-                    </div>
+                  <li key={g.id} className="flex flex-col">
+                    {head && (
+                      <div className="flex items-center justify-between gap-2 px-4 py-1.5 text-xs text-muted bg-panel-2/50">
+                        <span className="whitespace-nowrap font-medium">{g.completedAt && formatDate(g.completedAt, lang)}</span>
+                        <span className="truncate">{r.event}</span>
+                      </div>
+                    )}
+                    <div className="px-4 py-2.5 flex flex-col gap-1.5">
                     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
                       <span className={`flex items-center justify-end gap-1.5 min-w-0 text-right ${r.ww ? "font-semibold" : r.bw ? "text-muted" : ""}`}>
                         <RatingDelta before={g.whiteRatingBefore} after={g.whiteRatingAfter} />
@@ -170,6 +181,7 @@ export default async function GamesPage({ searchParams }: PageProps<"/games">) {
                         </ConfirmButton>
                       </div>
                     )}
+                    </div>
                   </li>
                 );
               })}

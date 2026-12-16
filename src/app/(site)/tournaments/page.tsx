@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { localDay } from "@/lib/time";
 import { readDb } from "@/lib/db";
-import { isMemberDevice } from "@/lib/auth";
+import { currentPlayerId, isMemberDevice } from "@/lib/auth";
 import { GuestNotice } from "@/components/GuestNotice";
 import { getT } from "@/lib/lang";
 import { fmt, plural } from "@/lib/i18n";
 import { createTournament } from "@/lib/actions";
-import { formatDate, leaderboard, standings, tiebreakPresets } from "@/lib/queries";
+import { formatDate, leaderboard, playerMap, standings, tiebreakPresets } from "@/lib/queries";
+import { nameOf } from "@/lib/score";
+import type { Tournament } from "@/lib/types";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Avatar, Empty, PageHeader, Section, StatusBadge } from "@/components/ui";
 
@@ -18,7 +20,21 @@ export default async function TournamentsPage() {
   const { t: msg, lang } = await getT();
   const db = await readDb();
   const member = await isMemberDevice();
-  const list = [...db.tournaments].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  const me = await currentPlayerId();
+  const names = playerMap(db);
+  const gameById = new Map(db.games.map((g) => [g.id, g]));
+  /** The claimed player's unplayed board in the current round of a running tournament: the opponent's id. */
+  const myOpponent = (t: Tournament): string | null => {
+    const last = t.rounds[t.rounds.length - 1];
+    if (!me || !last || t.status !== "running") return null;
+    const p = last.pairings.find((x) => x.board > 0 && (x.whiteId === me || x.blackId === me));
+    if (!p || gameById.get(p.gameId)?.result) return null;
+    return p.whiteId === me ? p.blackId : p.whiteId;
+  };
+  // Tournaments that wait for a game of mine come first; the rest newest first.
+  const list = [...db.tournaments].sort(
+    (a, b) => Number(!!myOpponent(b)) - Number(!!myOpponent(a)) || b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+  );
   const players = leaderboard(db);
   const suggestedRounds = Math.max(3, Math.min(7, Math.ceil(Math.log2(Math.max(players.length, 2))) + 1));
   const modes = MODE_KEYS.map((value) => ({ value, ...msg.tournaments.modes[value] }));
@@ -38,8 +54,13 @@ export default async function TournamentsPage() {
               const table = t.rounds.length ? standings(db, t) : [];
               const top = table[0];
               const progress = Math.round((t.rounds.length / t.plannedRounds) * 100);
+              const opponent = myOpponent(t);
               return (
-                <Link key={t.id} href={`/tournaments/${t.id}`} className="card hover:border-muted/60 transition-colors flex flex-col gap-3">
+                <Link
+                  key={t.id}
+                  href={`/tournaments/${t.id}`}
+                  className={`card transition-colors flex flex-col gap-3 ${opponent ? "border-accent/60 bg-accent/[0.06] hover:border-accent" : "hover:border-muted/60"}`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="font-semibold text-base truncate">{t.name}</div>
@@ -59,6 +80,12 @@ export default async function TournamentsPage() {
                       {fmt(msg.tournaments.roundsShort, { n: t.rounds.length, total: t.plannedRounds })}
                     </span>
                   </div>
+                  {opponent && (
+                    <div className="flex items-center gap-2 text-sm font-medium">
+                      <Avatar id={opponent} name={nameOf(names, opponent)} size="xs" />
+                      {fmt(msg.home.liveYouPlay, { name: nameOf(names, opponent) })}
+                    </div>
+                  )}
                   {top && (
                     <div className="flex items-center gap-2 text-sm">
                       <span className="text-muted text-xs uppercase tracking-wider">{t.status === "finished" ? msg.tournaments.winner : msg.tournaments.leading}</span>

@@ -67,7 +67,10 @@ export default async function TournamentPage({ params, searchParams }: PageProps
         </div>
       )}
 
+      {/* One column on phones: rounds, table, participants, settings. From lg the right column dissolves into the grid
+          (`lg:contents`) so the participants sit under the rounds and the table spans both rows: no empty left half. */}
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
+        <div className="col-stack lg:col-start-1 lg:row-start-1">
         <RoundsCard
           db={db}
           view={view}
@@ -79,14 +82,29 @@ export default async function TournamentPage({ params, searchParams }: PageProps
           msg={msg}
           lang={lang}
         />
+        </div>
 
-        <div className="col-stack">
+        <div className="col-stack lg:contents">
           {isKO && placement.length > 0 && t.rounds.length > 0 && (
-            <PlacementCard placement={placement} names={names} finished={finished} msg={msg} />
+            <div className="col-stack lg:col-start-2 lg:row-start-1 lg:row-span-2">
+              <PlacementCard placement={placement} names={names} finished={finished} msg={msg} />
+            </div>
           )}
-          {!isKO && <StandingsCard t={t} table={table} cross={crosstable(db, t)} view={tableView} msg={msg} />}
-          {!finished && <ParticipantsCard db={db} view={view} member={member} admin={admin} me={me} msg={msg} />}
-          {admin && <TournamentSettingsCard view={view} msg={msg} />}
+          {!isKO && (
+            <div className="col-stack lg:col-start-2 lg:row-start-1 lg:row-span-2">
+              <StandingsCard t={t} table={table} cross={crosstable(db, t)} view={tableView} msg={msg} />
+            </div>
+          )}
+          {!finished && (
+            <div className="col-stack lg:col-start-1 lg:row-start-2">
+              <ParticipantsCard db={db} view={view} member={member} admin={admin} me={me} msg={msg} />
+            </div>
+          )}
+          {admin && (
+            <div className="col-stack lg:col-start-2 lg:row-start-3">
+              <TournamentSettingsCard view={view} msg={msg} />
+            </div>
+          )}
         </div>
       </div>
     </>

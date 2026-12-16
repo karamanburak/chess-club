@@ -18,13 +18,18 @@ const MAX_TOURNAMENTS = 3;
  * running tournament (planned ones are not "live"), each one tap away. A claimed player also reads their own
  * board of the current round there. Renders nothing while nothing runs. Guests see it too, read-only.
  */
-export function LiveNow({ db, me, t, lang }: { db: Database; me: string | null; t: Dict; lang: Lang }) {
-  const night = activeSession(db);
-  const nightRound = night?.rounds[night.rounds.length - 1];
-  const running = db.tournaments
+/** The running tournaments that get a card here, newest first. The home page leaves them out of its Tournaments card on small screens. */
+export function liveTournaments(db: Database): Tournament[] {
+  return db.tournaments
     .filter((x) => x.status === "running")
     .sort((a, b) => b.date.localeCompare(a.date))
     .slice(0, MAX_TOURNAMENTS);
+}
+
+export function LiveNow({ db, me, t, lang, className = "mb-6" }: { db: Database; me: string | null; t: Dict; lang: Lang; className?: string }) {
+  const night = activeSession(db);
+  const nightRound = night?.rounds[night.rounds.length - 1];
+  const running = liveTournaments(db);
   const showNight = !!night && !!nightRound;
   const count = running.length + (showNight ? 1 : 0);
   if (count === 0) return null;
@@ -51,19 +56,13 @@ export function LiveNow({ db, me, t, lang }: { db: Database; me: string | null; 
     );
   };
 
+  // Tournaments lead, the ones with a board of mine first; the club night, the rarer event, closes the row.
+  const cards = running.map((tr) => ({ tr, mine: myBoard(tr) }));
+  cards.sort((a, b) => Number(!!b.mine) - Number(!!a.mine));
+
   return (
-    <div className={`mb-6 grid gap-3 ${count > 1 ? "md:grid-cols-2" : ""}`}>
-      {showNight && (
-        <LiveCard href="/pairing" icon="pawn" title={h.nightInProgress}>
-          <span>
-            {fmt(t.common.roundN, { n: nightRound.number })} · {plural(nightRound.pairings.length, t.common.boardsN)} ·{" "}
-            {sessionRoundComplete(db, nightRound)
-              ? h.allResultsIn
-              : fmt(h.stillPlaying, { n: nightRound.pairings.filter((p) => !games.get(p.gameId)?.result).length })}
-          </span>
-        </LiveCard>
-      )}
-      {running.map((tr) => {
+    <div className={`${className} grid gap-3 ${count > 1 ? "sm:grid-cols-2" : ""}`}>
+      {cards.map(({ tr, mine }) => {
         const v = tournamentView(db, tr, names, t);
         const due = v.last && !v.lastComplete ? deadlineState(v.last) : null;
         const state = !v.last
@@ -77,9 +76,8 @@ export function LiveNow({ db, me, t, lang }: { db: Database; me: string | null; 
                 : v.roundsLeft <= 0
                   ? h.liveLastRoundDone
                   : h.allResultsIn;
-        const mine = myBoard(tr);
         return (
-          <LiveCard key={tr.id} href={`/tournaments/${tr.id}`} icon="trophy" title={tr.name}>
+          <LiveCard key={tr.id} href={`/tournaments/${tr.id}`} icon="trophy" title={tr.name} mine={!!mine}>
             <span>
               {v.last && <>{v.roundTitle(v.last.number)} · </>}
               {state}
@@ -97,13 +95,27 @@ export function LiveNow({ db, me, t, lang }: { db: Database; me: string | null; 
           </LiveCard>
         );
       })}
+      {showNight && (
+        <LiveCard href="/pairing" icon="pawn" title={h.nightInProgress}>
+          <span>
+            {fmt(t.common.roundN, { n: nightRound.number })} · {plural(nightRound.pairings.length, t.common.boardsN)} ·{" "}
+            {sessionRoundComplete(db, nightRound)
+              ? h.allResultsIn
+              : fmt(h.stillPlaying, { n: nightRound.pairings.filter((p) => !games.get(p.gameId)?.result).length })}
+          </span>
+        </LiveCard>
+      )}
     </div>
   );
 }
 
-function LiveCard({ href, icon, title, children }: { href: string; icon: IconName; title: string; children: ReactNode }) {
+/** `mine`: the claimed player has a board to play there, so the card stands out from the ones that are only running. */
+function LiveCard({ href, icon, title, mine = false, children }: { href: string; icon: IconName; title: string; mine?: boolean; children: ReactNode }) {
   return (
-    <Link href={href} className="card border-accent/40 hover:border-accent/70 transition-colors flex items-center gap-4">
+    <Link
+      href={href}
+      className={`card max-sm:p-4 transition-colors flex items-center gap-4 ${mine ? "border-accent/60 bg-accent/[0.06] hover:border-accent" : "hover:border-accent/50"}`}
+    >
       <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent/10 text-accent">
         <Icon name={icon} className="h-5 w-5" />
       </span>

@@ -262,8 +262,9 @@ function MobileTabs({ links, path, admin, member, waiting }: { links: NavLink[];
   // The bar has room for about ten characters per tab: "Leaderboard" / "Vereinsabend" get short labels there.
   const home: Entry = { ...byHref("/"), label: t.nav.homeShort };
   const night: Entry = { ...byHref("/pairing"), label: t.nav.clubNightShort };
-  const tabs = member ? [home, challenges, night, byHref("/players")] : [home, byHref("/tournaments"), night, byHref("/players")];
-  const more: Entry[] = [...(member ? [byHref("/tournaments")] : []), byHref("/games"), byHref("/stats")];
+  // Tournaments are what the club plays most, so they keep a tab; the club night, the rarer event, moves to More for members.
+  const tabs = member ? [home, challenges, byHref("/tournaments"), byHref("/players")] : [home, byHref("/tournaments"), night, byHref("/players")];
+  const more: Entry[] = [...(member ? [byHref("/pairing")] : []), byHref("/games"), byHref("/stats")];
   const moreActive = more.some(here) || path.startsWith("/admin");
   const tabActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 

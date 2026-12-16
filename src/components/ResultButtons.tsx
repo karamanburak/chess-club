@@ -30,6 +30,7 @@ export function ResultButtons({
   allowSwap,
   allowClear = true,
   allowDouble,
+  fill,
 }: {
   gameId: string;
   current: GameResult | null;
@@ -42,6 +43,8 @@ export function ResultButtons({
   allowClear?: boolean;
   /** Adds "not played" (both 0 points) to the menu: the admin on a tournament board. */
   allowDouble?: boolean;
+  /** Spreads the three results over the full width with tall buttons: the player's own board on a club night. */
+  fill?: boolean;
 }) {
   const [value, setOptimistic] = useOptimistic(current);
   const [pending, start] = useTransition();
@@ -107,13 +110,17 @@ export function ResultButtons({
     });
   };
 
-  const base = size === "lg" ? "px-4 py-2.5 text-base rounded-xl min-w-16" : "px-2.5 py-1.5 text-xs rounded-md min-w-11";
+  const base = fill
+    ? "px-3 py-2.5 text-base rounded-xl min-w-11 tap"
+    : size === "lg"
+      ? "px-4 py-2.5 text-base rounded-xl min-w-16"
+      : "px-2.5 py-1.5 text-xs rounded-md min-w-11 tap";
   const options = allowDouble ? [...extra, double] : extra;
   // A stored double forfeit shows on the trigger even where it cannot be chosen.
   const forfeit = [...extra, double].find((o) => o.value === value);
 
   return (
-    <div className={`relative inline-flex items-center gap-1 transition-opacity ${pending ? "opacity-60" : ""}`} role="group" aria-label={t.common.result}>
+    <div className={`relative items-center transition-opacity ${fill ? "flex w-full gap-2" : "inline-flex gap-1"} ${pending ? "opacity-60" : ""}`} role="group" aria-label={t.common.result}>
       {main.map((o) => {
         const active = value === o.value;
         return (
@@ -125,7 +132,7 @@ export function ResultButtons({
             aria-label={t.pairing[o.title]}
             onClick={() => choose(o.value)}
             aria-pressed={active}
-            className={`font-mono font-medium border transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${base} ${
+            className={`font-mono font-medium border transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${base} ${fill ? "flex-1" : ""} ${
               active
                 ? "bg-accent text-accent-fg border-accent"
                 : value

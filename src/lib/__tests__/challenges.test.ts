@@ -293,3 +293,31 @@ describe("sessions", () => {
     expect(d.challenges.map((c) => [c.id, c.gameIds])).toEqual([["kept", [g.id]]]);
   });
 });
+
+describe("lastChallengeDetails", () => {
+  test("takes place and time control from the newest challenge the player sent", async () => {
+    const { lastChallengeDetails } = await import("../challenges");
+    const d = db([player("a"), player("b")]);
+    d.challenges = [
+      challenge({ id: "old", place: "Room 1", timeControl: "5+3", createdAt: "2026-01-01T10:00:00.000Z" }),
+      challenge({ id: "new", place: "Kitchen", timeControl: "10+0", createdAt: "2026-02-01T10:00:00.000Z" }),
+      challenge({ id: "theirs", fromId: "b", toId: "a", place: "Cafe", timeControl: "1+0", createdAt: "2026-03-01T10:00:00.000Z" }),
+    ];
+    expect(lastChallengeDetails(d, "a")).toEqual({ place: "Kitchen", timeControl: "10+0" });
+  });
+
+  test("a session has no time control: the last one that had it stays", async () => {
+    const { lastChallengeDetails } = await import("../challenges");
+    const d = db([player("a"), player("b")]);
+    d.challenges = [
+      challenge({ id: "game", place: "Room 1", timeControl: "5+3", createdAt: "2026-01-01T10:00:00.000Z" }),
+      challenge({ id: "session", place: "Kitchen", timeControl: "", createdAt: "2026-02-01T10:00:00.000Z" }),
+    ];
+    expect(lastChallengeDetails(d, "a")).toEqual({ place: "Kitchen", timeControl: "5+3" });
+  });
+
+  test("nothing sent yet: empty", async () => {
+    const { lastChallengeDetails } = await import("../challenges");
+    expect(lastChallengeDetails(db([player("a")]), "a")).toEqual({ place: "", timeControl: "" });
+  });
+});

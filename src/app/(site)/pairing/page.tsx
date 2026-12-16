@@ -348,42 +348,54 @@ function BoardCard({ p, g, names, me, admin, t }: { p: SessionRound["pairings"][
   const mine = !!me && (p.whiteId === me || p.blackId === me);
   const canEdit = admin || mine;
   return (
-    <div className={`card flex flex-col gap-3 transition-colors ${res ? "border-win/30" : "border-accent/30"} ${mine ? "ring-2 ring-accent/50" : ""}`}>
+    // Phones: the player's own board comes first with full-width result buttons; the other boards are compact
+    // (no avatars, one line per side) so the round fits without a long scroll.
+    <div className={`card flex flex-col transition-colors ${res ? "border-win/30" : "border-accent/30"} ${mine ? "gap-3 ring-2 ring-accent/50 max-sm:order-first" : "gap-3 max-sm:gap-2 max-sm:px-4 max-sm:py-3"}`}>
       <div className="flex items-center justify-between text-xs uppercase tracking-wider text-muted">
         <span>
           {fmt(t.common.boardN, { n: p.board })}
           {mine && <span className="ml-2 badge border-accent/50 text-accent normal-case tracking-normal">{t.common.you}</span>}
         </span>
         {res ? (
-          <span className="inline-flex items-center gap-1 text-win">
-            <Icon name="check" className="h-3.5 w-3.5" /> {t.common.done}
+          <span className="inline-flex items-center gap-2 text-win">
+            {/* Read-only boards carry their result up here instead of a row of their own. */}
+            {g && !canEdit && (
+              <span className="font-mono text-sm normal-case tracking-normal text-fg px-2 py-0.5 rounded-md bg-panel-2 border border-line" title={t.common.onlyOwnBoard}>
+                {resultLabel(g.result)}
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1">
+              <Icon name="check" className="h-3.5 w-3.5" /> {t.common.done}
+            </span>
           </span>
         ) : <span className="text-accent">{t.common.playing}</span>}
       </div>
-      <Side color="white" id={p.whiteId} name={nameOf(names, p.whiteId)} rating={g?.whiteRatingBefore ?? w?.rating ?? null} before={g?.whiteRatingBefore ?? null} after={g?.whiteRatingAfter ?? null} dim={blackWon} won={whiteWon} />
-      <Side color="black" id={p.blackId} name={nameOf(names, p.blackId)} rating={g?.blackRatingBefore ?? b?.rating ?? null} before={g?.blackRatingBefore ?? null} after={g?.blackRatingAfter ?? null} dim={whiteWon} won={blackWon} />
-      <div className="pt-1 border-t border-line/60 flex items-center justify-between gap-2">
-        <span className="text-xs text-muted">{t.common.result}</span>
-        {!g ? (
-          <span className="text-xs text-muted">{t.pairing.recorded}</span>
-        ) : canEdit ? (
+      <Side compact={!mine} color="white" id={p.whiteId} name={nameOf(names, p.whiteId)} rating={g?.whiteRatingBefore ?? w?.rating ?? null} before={g?.whiteRatingBefore ?? null} after={g?.whiteRatingAfter ?? null} dim={blackWon} won={whiteWon} />
+      <Side compact={!mine} color="black" id={p.blackId} name={nameOf(names, p.blackId)} rating={g?.blackRatingBefore ?? b?.rating ?? null} before={g?.blackRatingBefore ?? null} after={g?.blackRatingAfter ?? null} dim={whiteWon} won={blackWon} />
+      {!g ? (
+        <div className="pt-1 border-t border-line/60 text-xs text-muted">{t.pairing.recorded}</div>
+      ) : mine ? (
+        <div className="pt-3 border-t border-line/60">
+          <ResultButtons gameId={g.id} current={g.result} names={{ white: nameOf(names, p.whiteId), black: nameOf(names, p.blackId) }} allowSwap fill />
+        </div>
+      ) : canEdit ? (
+        <div className="pt-1 border-t border-line/60 flex items-center justify-between gap-2">
+          <span className="text-xs text-muted">{t.common.result}</span>
           <ResultButtons gameId={g.id} current={g.result} names={{ white: nameOf(names, p.whiteId), black: nameOf(names, p.blackId) }} allowSwap />
-        ) : (
-          <span className="font-mono text-sm px-2 py-0.5 rounded-md bg-panel-2 border border-line" title={t.common.onlyOwnBoard}>
-            {resultLabel(g.result)}
-          </span>
-        )}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Side({ color, id, name, rating, before, after, dim, won }: { color: "white" | "black"; id: string; name: string; rating: number | null; before: number | null; after: number | null; dim: boolean; won: boolean }) {
+function Side({ color, id, name, rating, before, after, dim, won, compact }: { color: "white" | "black"; id: string; name: string; rating: number | null; before: number | null; after: number | null; dim: boolean; won: boolean; compact?: boolean }) {
   return (
     <div className={`flex items-center gap-3 ${dim ? "opacity-50" : ""}`}>
       <ColorDot color={color} size="md" />
-      <Avatar id={id} name={name} size="md" />
-      <div className="min-w-0 flex-1">
+      <span className={compact ? "max-sm:hidden" : ""}>
+        <Avatar id={id} name={name} size="md" />
+      </span>
+      <div className={`min-w-0 flex-1 ${compact ? "max-sm:flex max-sm:items-baseline max-sm:gap-2" : ""}`}>
         <PlayerLink id={id} name={name} className={`text-base ${won ? "font-semibold" : "font-medium"}`} />
         <div className="text-xs text-muted font-mono flex items-center gap-1.5">
           {rating}

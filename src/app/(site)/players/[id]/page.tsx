@@ -11,7 +11,7 @@ import { AvatarPicker } from "@/components/AvatarPicker";
 import { achievements, attendance, nextTitle, titleFor } from "@/lib/club";
 import { currentPlayerId, isAdmin } from "@/lib/auth";
 import { changeOwnPin, deletePlayer, resetPin, unclaimProfile, updatePlayer } from "@/lib/actions";
-import { challengeOpponents, MAX_OPEN_PER_PAIR, openBetween, upcoming } from "@/lib/challenges";
+import { challengeOpponents, lastChallengeDetails, MAX_OPEN_PER_PAIR, openBetween, upcoming } from "@/lib/challenges";
 import { ChallengeCard } from "@/components/ChallengeCard";
 import { ChallengeForm } from "@/components/ChallengeForm";
 import { colorStats, formatDateTime, gamesForPlayer, playerMap, rankChanges, ratingHistory, recentForm, resultLabel, rivals, streaks } from "@/lib/queries";
@@ -264,7 +264,7 @@ export default async function PlayerPage({ params }: PageProps<"/players/[id]">)
                 {member && between.length < MAX_OPEN_PER_PAIR && player.active && (
                   <>
                     <p className="text-xs text-muted">{msg.challenges.onProfileHint}</p>
-                    <ChallengeForm players={challengeOpponents(db)} me={me} admin={admin} toId={player.id} today={localDay()} />
+                    <ChallengeForm players={challengeOpponents(db)} me={me} admin={admin} toId={player.id} today={localDay()} last={me ? lastChallengeDetails(db, me) : undefined} />
                   </>
                 )}
                 {between.some((b) => !theirUpcoming.some((c) => c.id === b.id)) && (

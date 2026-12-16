@@ -127,6 +127,15 @@ export function pendingFor(db: Database, playerId: string, now = Date.now()): Ch
   return db.challenges.filter((c) => awaitsAnswerFrom(c, playerId, now)).sort(byTime);
 }
 
+/**
+ * Where and how this player last asked for a game: the challenge form starts with it, so the usual room and time
+ * control need no typing. Sessions carry no time control, so the newest challenge that has each value wins.
+ */
+export function lastChallengeDetails(db: Database, playerId: string): { place: string; timeControl: string } {
+  const mine = db.challenges.filter((c) => c.fromId === playerId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { place: mine.find((c) => c.place)?.place ?? "", timeControl: mine.find((c) => c.timeControl)?.timeControl ?? "" };
+}
+
 /** Proposals this player sent that the other side has not answered yet. */
 export function sentBy(db: Database, playerId: string, now = Date.now()): Challenge[] {
   return db.challenges.filter((c) => effectiveStatus(c, now) === "pending" && involves(c, playerId) && c.proposedBy === playerId).sort(byTime);

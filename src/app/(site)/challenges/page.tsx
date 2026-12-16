@@ -5,7 +5,7 @@ import { readDb } from "@/lib/db";
 import { currentPlayerId, isAdmin } from "@/lib/auth";
 import { getT } from "@/lib/lang";
 import { fmt, plural } from "@/lib/i18n";
-import { challengeOpponents, clubChallenges, clubGroup, effectiveStatus, history, involves, isClubFilter, pendingFor, sentBy, upcoming, type ClubFilter } from "@/lib/challenges";
+import { challengeOpponents, lastChallengeDetails, clubChallenges, clubGroup, effectiveStatus, history, involves, isClubFilter, pendingFor, sentBy, upcoming, type ClubFilter } from "@/lib/challenges";
 import { playerMap } from "@/lib/queries";
 import { ChallengeCard } from "@/components/ChallengeCard";
 import { ChallengeForm } from "@/components/ChallengeForm";
@@ -203,7 +203,7 @@ export default async function ChallengesPage({ searchParams }: PageProps<"/chall
             nothing of the player's own to show. On desktop it is the open right column. */}
         <div className="flex flex-col gap-6 order-first lg:order-none">
           <Foldable title={m.new} openLabel={m.new} icon="swords" defaultOpen={!clubView && toAnswer.length + mine.length + sent.length === 0}>
-            <ChallengeForm players={challengeOpponents(db)} me={me} admin={admin} today={localDay()} />
+            <ChallengeForm players={challengeOpponents(db)} me={me} admin={admin} today={localDay()} last={me ? lastChallengeDetails(db, me) : undefined} />
           </Foldable>
         </div>
       </div>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { readDb } from "@/lib/db";
 import { currentPlayerId, isAdmin } from "@/lib/auth";
-import { LiveNow } from "@/components/LiveNow";
+import { LiveNow, liveTournaments } from "@/components/LiveNow";
 import { MyChallenges } from "@/components/MyChallenges";
 import { getT } from "@/lib/lang";
 import { fmt, plural } from "@/lib/i18n";
@@ -20,6 +20,8 @@ import { daysFromToday, localDay } from "@/lib/time";
 export const dynamic = "force-dynamic";
 
 const PAGE = 12;
+/** Below lg the page is one column: the two long lists show this many rows and link to the full ones. */
+const SHORT = 5;
 
 export default async function Home({ searchParams }: PageProps<"/">) {
   // Chosen on the server by the club's calendar day; the client only gets this one puzzle.
@@ -70,13 +72,26 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         ? { opponent: nextChallenge.fromId === me ? nextChallenge.toId : nextChallenge.fromId, at: nextChallenge.at, href: "/challenges" }
         : undefined;
   const bottomCards = 1 + (showPuzzle ? 1 : 0) + (hl.length > 0 ? 1 : 0);
+  // Running tournaments already have a card under "live"; in one column the Tournaments card repeats only the others.
+  const live = new Set(liveTournaments(db).map((x) => x.id));
+  const openElsewhere = open.filter((x) => !live.has(x.id)).length;
+  const notice = (extra: string) =>
+    club.announcement ? (
+      <div className={`rounded-xl border border-accent/30 bg-accent/10 px-4 py-2.5 text-sm flex items-start gap-2 ${extra}`}>
+        <Icon name="pin" className="h-4 w-4 mt-0.5 shrink-0 text-accent" /> <span>{club.announcement}</span>
+      </div>
+    ) : null;
 
   return (
     <>
-      <section className="card board-texture mb-6 relative overflow-hidden p-5 md:p-6">
+      {/* The hero with the quote always leads. Below lg, one column, the member's own numbers follow before what is
+          being played and their challenges; from lg the live cards come before the tiles. */}
+      <div className="flex flex-col">
+      <section className="card board-texture mb-6 relative overflow-hidden max-lg:px-5 max-lg:py-4 lg:p-6">
         <KnightMark mono className="pointer-events-none select-none absolute -right-6 -top-6 h-44 w-44 text-fg opacity-[0.04]" />
-        <div className="relative flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-          <div className="min-w-0 flex-1 flex flex-col gap-3">
+        {/* The two buttons are desktop-only: on smaller screens the bottom bar and the live cards lead to the same places. */}
+        <div className="relative grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-8">
+          <div className="min-w-0 flex flex-col gap-3">
             <h1 className="sr-only">{club.name}</h1>
             <QuoteOfTheDay size="md" className="max-w-2xl" />
             {(club.meets || nextLabel) && (
@@ -91,12 +106,12 @@ export default async function Home({ searchParams }: PageProps<"/">) {
               </p>
             )}
           </div>
-          <div className="flex flex-wrap gap-2 shrink-0 sm:justify-end">
-            <Link href="/pairing" className="btn btn-primary">
-              <Icon name="pawn" className="h-4 w-4" /> {night ? t.home.backToNight : member ? t.home.startNight : t.common.clubNight}
+          <div className="hidden lg:flex gap-2">
+            <Link href="/tournaments" className="btn btn-primary">
+              <Icon name="trophy" className="h-4 w-4" /> {member ? t.home.newTournament : t.home.tournaments}
             </Link>
-            <Link href="/tournaments" className="btn">
-              {member ? t.home.newTournament : t.home.tournaments}
+            <Link href="/pairing" className="btn">
+              <Icon name="pawn" className="h-4 w-4" /> {night ? t.home.backToNight : member ? t.home.startNight : t.common.clubNight}
             </Link>
           </div>
         </div>
@@ -106,13 +121,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <span>{fmt(t.home.seasonOverdue, { season: season!.name, months: overdue })}</span>
           </Link>
         )}
-        {club.announcement && <div className="relative mt-4 rounded-xl border border-accent/30 bg-accent/10 px-4 py-2.5 text-sm flex items-start gap-2"><Icon name="pin" className="h-4 w-4 mt-0.5 shrink-0 text-accent" /> <span>{club.announcement}</span></div>}
+        {notice("relative mt-4")}
       </section>
 
-      <LiveNow db={db} me={me} t={t} lang={lang} />
+      <LiveNow db={db} me={me} t={t} lang={lang} className="mb-6 max-lg:order-2" />
 
       {mine ? (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 max-lg:order-1">
           <Link href={`/players/${mine.id}`} className="stat hover:border-accent/50 transition-colors">
             <span className="stat-label">{t.home.yourElo}</span>
             <span className="stat-value flex items-baseline gap-2">
@@ -157,7 +172,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 max-lg:order-1">
           <div className="stat">
             <span className="stat-label">{t.home.activePlayers}</span>
             <span className="stat-value">{board.length}</span>
@@ -189,8 +204,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       )}
 
       {/* Personal first, full width: what waits on me. Then two lists of similar height side by side, then three small cards. */}
-      <div className="mb-6 empty:hidden">
+      <div className="mb-6 empty:hidden max-lg:order-3">
         <MyChallenges db={db} me={me} admin={admin} t={t} lang={lang} />
+      </div>
       </div>
       <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
         <Section
@@ -198,7 +214,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           flush
           right={
             <span className="flex items-center gap-2">
-              {pages > 1 && <Pager page={page} pages={pages} href={pageHref} />}
+              {pages > 1 && (
+                <span className="max-lg:hidden">
+                  <Pager page={page} pages={pages} href={pageHref} />
+                </span>
+              )}
               <Link href="/h2h" className="btn btn-sm btn-ghost">
                 {t.home.headToHead}
               </Link>
@@ -234,7 +254,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                     const trend = ratingTrend(db, p.id);
                     const st = streaks(db, p.id, byPlayer.get(p.id) ?? []);
                     return (
-                      <tr key={p.id} className={`hover:bg-panel-2/50 ${p.id === me ? "bg-accent/5" : ""}`}>
+                      <tr key={p.id} className={`hover:bg-panel-2/50 ${p.id === me ? "bg-accent/5" : ""} ${idx >= SHORT && p.id !== me ? "max-lg:hidden" : ""}`}>
                         <td>
                           <span className="inline-flex items-center gap-1.5">
                             <Rank n={i + 1} />
@@ -275,8 +295,16 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                   })}
                 </tbody>
               </table>
+              {board.length > SHORT && (
+                <div className="lg:hidden flex items-center justify-between gap-3 px-5 py-3 border-t border-line text-xs text-muted">
+                  <span>{fmt(t.home.topOf, { n: SHORT, total: board.length })}</span>
+                  <Link href="/players" className="text-accent hover:underline inline-flex items-center gap-1">
+                    {t.home.allPlayers} <Icon name="arrow-right" className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              )}
               {pages > 1 && (
-                <div className="flex items-center justify-between gap-3 px-5 py-3 border-t border-line text-xs text-muted">
+                <div className="max-lg:hidden flex items-center justify-between gap-3 px-5 py-3 border-t border-line text-xs text-muted">
                   <span>{fmt(t.home.playersRange, { from: offset + 1, to: offset + shown.length, total: board.length })}</span>
                   <Pager page={page} pages={pages} href={pageHref} />
                 </div>
@@ -289,13 +317,13 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <p className="text-sm text-muted">{t.home.noGamesHint}</p>
           ) : (
             <ul className="flex flex-col divide-y divide-line/60 -my-2 text-sm">
-              {recent.map((g) => {
+              {recent.map((g, idx) => {
                 const w = nameOf(names, g.whiteId);
                 const b = nameOf(names, g.blackId);
                 const whiteWon = g.result === "1-0" || g.result === "+/-";
                 const blackWon = g.result === "0-1" || g.result === "-/+";
                 return (
-                  <li key={g.id} className="py-2.5 flex items-center gap-2">
+                  <li key={g.id} className={`py-2.5 flex items-center gap-2 ${idx >= SHORT ? "max-lg:hidden" : ""}`}>
                     <span className={`flex-1 min-w-0 text-right truncate ${whiteWon ? "font-semibold" : "text-muted"}`}>
                       <RatingDelta before={g.whiteRatingBefore} after={g.whiteRatingAfter} className="mr-1.5" />
                       <PlayerLink id={g.whiteId} name={w} />
@@ -323,7 +351,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             <DailyPuzzle puzzle={puzzle} day={today} url={lichessPuzzleUrl(puzzle)} record={!!me} saved={savedPuzzle} />
           </Section>
         )}
-        <Section title={t.home.tournaments} right={<Link href="/tournaments" className="btn btn-sm btn-ghost">{t.common.all}</Link>}>
+        <Section
+          title={t.home.tournaments}
+          className={open.length > 0 && openElsewhere === 0 ? "max-lg:hidden" : ""}
+          right={<Link href="/tournaments" className="btn btn-sm btn-ghost">{t.common.all}</Link>}
+        >
           {open.length === 0 ? (
             <p className="text-sm text-muted">
               {t.home.nothingRunning}{" "}
@@ -334,7 +366,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           ) : (
             <ul className="flex flex-col divide-y divide-line/60 -my-2">
               {open.map((tr) => (
-                <li key={tr.id}>
+                <li key={tr.id} className={live.has(tr.id) ? "max-lg:hidden" : ""}>
                   <Link href={`/tournaments/${tr.id}`} className="flex items-center justify-between gap-3 py-2.5 hover:text-accent transition-colors">
                     <span className="min-w-0">
                       <span className="block font-medium truncate">{tr.name}</span>

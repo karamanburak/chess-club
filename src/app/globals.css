@@ -134,6 +134,26 @@ body {
   .btn-lg {
     @apply px-5 py-3 text-base rounded-xl;
   }
+  /* Touch screens: every button is tall enough for a thumb (44 px, small ones 40). A mouse keeps the compact sizes.
+     `.tap` does the same for a control that is not a .btn, `.tap-link` for a text link in a line of text. */
+  @media (pointer: coarse) {
+    .btn {
+      min-height: 2.75rem;
+    }
+    .btn-sm {
+      min-height: 2.5rem;
+      padding-inline: 0.75rem;
+    }
+    .tap {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+    .tap-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.5rem;
+    }
+  }
 
   .card {
     @apply bg-panel border border-line rounded-2xl p-5;
@@ -146,7 +166,7 @@ body {
     @apply w-full text-sm;
   }
   .table th {
-    @apply text-left text-[11px] uppercase tracking-wider text-muted font-medium py-2.5 px-3 border-b border-line whitespace-nowrap;
+    @apply text-left text-xs uppercase tracking-wider text-muted font-medium py-2.5 px-3 border-b border-line whitespace-nowrap;
   }
   .table .nowrap {
     @apply whitespace-nowrap;
@@ -163,7 +183,7 @@ body {
   }
 
   .label {
-    @apply block text-[11px] uppercase tracking-wider text-muted mb-1.5 font-medium;
+    @apply block text-xs uppercase tracking-wider text-muted mb-1.5 font-medium;
   }
 
   .badge {
@@ -181,7 +201,7 @@ body {
     @apply text-2xl font-semibold tracking-tight font-mono;
   }
   .stat-label {
-    @apply text-[11px] uppercase tracking-wider text-muted;
+    @apply text-xs uppercase tracking-wider text-muted;
   }
 
   .scroll-x {

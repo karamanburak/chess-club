@@ -115,10 +115,10 @@ export function RoundTable({
         )}
         {event && (
           <span className="inline-flex items-center gap-3 no-print" title={c.calendarHint}>
-            <a href={eventGoogleUrl(event)} target="_blank" rel="noopener noreferrer" className="hover:text-accent underline underline-offset-2">
+            <a href={eventGoogleUrl(event)} target="_blank" rel="noopener noreferrer" className="tap-link hover:text-accent underline underline-offset-2">
               {c.calendarGoogle}
             </a>
-            <a href={`/api/game/${g.id}`} className="hover:text-accent underline underline-offset-2" download>
+            <a href={`/api/game/${g.id}`} className="tap-link hover:text-accent underline underline-offset-2" download>
               {c.calendar}
             </a>
           </span>
@@ -126,7 +126,7 @@ export function RoundTable({
         {canEdit && (
           // Keyed on the stored value: a saved change remounts the form closed, while the page's auto-refresh leaves an open one alone.
           <details key={`${when}|${g.place ?? ""}`} className="group no-print open:basis-full">
-            <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 hover:text-accent">
+            <summary className="tap-link cursor-pointer list-none inline-flex items-center gap-1.5 hover:text-accent">
               {!when && <Icon name="clock" className="h-3.5 w-3.5" />}
               <span className="underline underline-offset-2">{when ? m.changeTime : m.setTime}</span>
             </summary>
@@ -173,7 +173,8 @@ export function RoundTable({
     return (
       <span className={`flex items-center gap-2 min-w-0 ${lost ? "text-muted" : ""} ${won ? "font-semibold" : ""}`}>
         <ColorDot color={color} />
-        <PlayerLink id={id} name={white ? r.wn : r.bn} rating={before ?? names.get(id)?.rating} />
+        <PlayerLink id={id} name={white ? r.wn : r.bn} rating={before ?? names.get(id)?.rating} className={id === me ? "font-semibold" : ""} />
+        {id === me && <span className="badge border-accent/50 text-accent">{msg.common.you}</span>}
         <RatingDelta before={before} after={after} />
       </span>
     );
@@ -194,14 +195,13 @@ export function RoundTable({
         {rows.map((r) => (
           <li
             key={r.p.gameId}
-            className={`px-4 py-3 flex flex-col gap-2 ${r.mine ? "bg-accent/10" : r.res ? "" : "bg-accent/[0.03]"}`}
+            className={`px-4 py-3 flex flex-col gap-2 ${r.mine ? "bg-accent/[0.14] shadow-[inset_3px_0_0_var(--accent)]" : r.res ? "" : "bg-accent/[0.03]"}`}
           >
             <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-muted">
               <span className="font-mono">
                 {msg.common.board} {r.p.board}
                 {r.label && <span className="ml-2 text-accent font-sans">{r.label}</span>}
               </span>
-              {r.mine && <span className="text-accent font-sans">{msg.common.you}</span>}
             </div>
             <div className="flex flex-col gap-1.5 text-sm">
               {side(r, "white")}
@@ -243,17 +243,15 @@ export function RoundTable({
           <tbody>
             {rows.map((r) => {
               const when = schedule(r);
-              const tone = `${r.res ? "" : "bg-accent/[0.03]"} ${r.mine ? "bg-accent/10" : ""}`;
+              // One background per row: two bg utilities on one element leave the winner to the CSS order, and the own board lost.
+              const tone = r.mine ? "bg-accent/[0.14]" : r.res ? "" : "bg-accent/[0.03]";
+              // The own board also gets an accent bar down its left edge, over both of its lines.
+              const bar = r.mine ? "shadow-[inset_3px_0_0_var(--accent)]" : "";
               return (
                 <Fragment key={r.p.gameId}>
                   <tr className={`${tone} ${when ? "[&>td]:border-b-0" : ""}`}>
-                    <td className="font-mono text-muted">
+                    <td className={`font-mono ${r.mine ? "text-accent font-semibold" : "text-muted"} ${bar}`}>
                       {r.p.board}
-                      {r.mine && (
-                        <span className="block text-[10px] uppercase tracking-wider text-accent font-sans">
-                          {msg.common.you}
-                        </span>
-                      )}
                       {r.label && (
                         <span className="block text-[10px] uppercase tracking-wider text-accent font-sans whitespace-nowrap">
                           {r.label}
@@ -267,7 +265,7 @@ export function RoundTable({
                   {/* The board's date sits on a line of its own, so the table keeps its four columns. */}
                   {when && (
                     <tr className={tone}>
-                      <td className="!pt-0" />
+                      <td className={`!pt-0 ${bar}`} />
                       <td colSpan={3} className="!pt-0">
                         {when}
                       </td>
