@@ -77,7 +77,7 @@ Wi-Fi use `bun run dev:lan`; the Admin page shows the addresses and a QR code.
 
 ```mermaid
 flowchart LR
-  phone[Phones and laptops] -->|server actions| actions[actions.ts]
+  phone[Phones and laptops] -->|server actions| actions[actions/*.ts]
   actions -->|mutate| db[(db.json or Postgres)]
   actions --> recompute[recomputeRatings]
   recompute --> db

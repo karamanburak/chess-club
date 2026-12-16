@@ -14,7 +14,7 @@ Exit code 2 means problems were listed. The script only reads; it runs `migrate(
 
 ## How to act on findings
 
-- **Ratings disagree with replay** → a mutation changed a game without calling `recomputeRatings(db)` inside the same `mutate()`. Find that action in `src/lib/actions.ts`; the fix is in the code, the data self-heals on the next result change. Do not patch numbers in the JSON.
+- **Ratings disagree with replay** → a mutation changed a game without calling `recomputeRatings(db)` inside the same `mutate()`. Find that action in `src/lib/actions/` (one module per area); the fix is in the code, the data self-heals on the next result change. Do not patch numbers in the JSON.
 - **Orphan game/player references** → usually a `deletePlayer`/`deleteTournament` path that forgot to clean a list. Check the action and `syncKnockout()`.
 - **Knockout winner is neither side / missing games** → `syncKnockout()` in `src/lib/knockout.ts` is the single place that must keep matches consistent; it has unit tests in `knockout.test.ts`.
 - **"File is not in current shape"** is informational: `migrate()` upgrades on every read and the next write persists it.
