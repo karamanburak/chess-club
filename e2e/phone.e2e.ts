@@ -5,7 +5,7 @@ import { claim, ME, overflows, RUNNING } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
-for (const path of ["/", "/tournaments", RUNNING, "/players", "/games", "/challenges", "/stats", "/hall-of-fame", "/pairing"]) {
+for (const path of ["/", "/tournaments", "/tournaments/new", RUNNING, "/players", "/games", "/challenges", "/stats", "/hall-of-fame", "/pairing"]) {
   test(`${path} fits the phone screen`, async ({ page }) => {
     await claim(page);
     await page.goto(path);
@@ -17,6 +17,9 @@ for (const path of ["/", "/tournaments", RUNNING, "/players", "/games", "/challe
 test("home: the quote leads, then the player's own numbers; the long lists are short", async ({ page }) => {
   await claim(page);
   await page.goto("/");
+  // boundingBox() does not wait: while the page still streams in, the element exists but is hidden and measures as null.
+  await expect(page.locator("blockquote").first()).toBeVisible();
+  await expect(page.getByText("Your Elo")).toBeVisible();
   const quote = await page.locator("blockquote").first().boundingBox();
   const elo = await page.getByText("Your Elo").boundingBox();
   expect(quote && elo && quote.y < elo.y).toBe(true);

@@ -12,6 +12,7 @@ import type { TournamentView } from "./view";
  * Who plays. Guests get a read-only list. Members pick the field with checkboxes while the format
  * allows it (any format before round 1; open pairing and Swiss between rounds) and, once games
  * exist, withdraw or bring back players in the same list (the admin anyone, a member only themselves).
+ * From round 1 on the card is a folded `<details>`.
  */
 export function ParticipantsCard({
   db,
@@ -43,11 +44,9 @@ export function ParticipantsCard({
   // Guests always see the list; members see it once there is something to withdraw from.
   const list = !member || started;
 
-  return (
-    <Section
-      title={msg.tournaments.participants}
-      right={<span className="text-xs text-muted">{fmt(msg.tournaments.selectedN, { n: t.participantIds.length })}</span>}
-    >
+  const count = <span className="text-xs text-muted">{fmt(msg.tournaments.selectedN, { n: t.participantIds.length })}</span>;
+  const body = (
+    <>
       <p className="text-xs text-muted -mt-2 mb-3">{hint}</p>
       {picker && <ParticipantPicker db={db} view={view} msg={msg} />}
       {list && (
@@ -56,7 +55,29 @@ export function ParticipantsCard({
           <ParticipantList view={view} canToggle={(pid) => started && (admin || pid === me)} msg={msg} />
         </div>
       )}
-    </Section>
+    </>
+  );
+
+  // Before round 1 choosing the field is the task, so the card is open. Once games exist the standings already
+  // list everyone: the card folds into one line and opens for the rare withdrawal or late entry.
+  if (!started) {
+    return (
+      <Section title={msg.tournaments.participants} right={count}>
+        {body}
+      </Section>
+    );
+  }
+  return (
+    <details className="card group">
+      <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
+        <h2 className="card-title">
+          <Icon name="chevron" className="h-4 w-4 text-muted -rotate-90 transition-transform group-open:rotate-0" />
+          {msg.tournaments.participants}
+        </h2>
+        {count}
+      </summary>
+      <div className="mt-6">{body}</div>
+    </details>
   );
 }
 
