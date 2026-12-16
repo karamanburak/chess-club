@@ -9,7 +9,7 @@ import { fmt, plural } from "@/lib/i18n";
 import { addPlayer, registerSelf } from "@/lib/actions";
 import { FaceSvg } from "@/components/Face";
 import { ChallengeForm } from "@/components/ChallengeForm";
-import { challengeOpponents } from "@/lib/challenges";
+import { challengeOpponents, lastChallengeDetails } from "@/lib/challenges";
 import { leaderboard, recentForm } from "@/lib/queries";
 import { SubmitButton } from "@/components/SubmitButton";
 import { SearchBox } from "@/components/SearchBox";
@@ -60,7 +60,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
                     <th>{t.players.list.name}</th>
                     <th className="text-right">{t.common.elo}</th>
                     <th className="text-right hidden lg:table-cell">{t.players.list.start}</th>
-                    <th className="hidden xl:table-cell">{t.common.form}</th>
+                    <th className="hidden sm:table-cell">{t.common.form}</th>
                     <th className="text-right">{t.common.games}</th>
                     <th className="text-right hidden md:table-cell">{t.common.wdl}</th>
                     <th></th>
@@ -78,7 +78,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
                       </td>
                       <td className="text-right font-mono text-accent">{p.rating}</td>
                       <td className="text-right font-mono text-muted hidden lg:table-cell">{p.initialRating}</td>
-                      <td className="hidden xl:table-cell">
+                      <td className="hidden sm:table-cell">
                         <FormDots results={recentForm(db, p.id)} />
                       </td>
                       <td className="text-right font-mono">{p.gamesPlayed}</td>
@@ -86,9 +86,16 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
                         <span className="text-win">{p.wins}</span> / <span className="text-draw">{p.draws}</span> / <span className="text-loss">{p.losses}</span>
                       </td>
                       <td className="text-right">
-                        <Link href={`/players/${p.id}`} className="btn btn-sm btn-ghost px-2">
-                          {admin ? t.players.list.edit : t.players.list.view}
-                        </Link>
+                        {admin ? (
+                          <Link href={`/players/${p.id}`} className="btn btn-sm btn-ghost px-2">
+                            {t.players.list.edit}
+                          </Link>
+                        ) : (
+                          // The name already links to the profile; an arrow is enough and leaves the width to the columns.
+                          <Link href={`/players/${p.id}`} className="btn btn-sm btn-ghost px-2 text-muted" aria-label={`${t.players.list.view} ${p.name}`}>
+                            <Icon name="arrow-right" className="h-4 w-4" />
+                          </Link>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -191,7 +198,7 @@ export default async function PlayersPage({ searchParams }: PageProps<"/players"
                 </span>
               </Link>
             ) : (
-              <ChallengeForm players={challengeOpponents(db)} me={meId} admin={admin} today={today} />
+              <ChallengeForm players={challengeOpponents(db)} me={meId} admin={admin} today={today} last={meId ? lastChallengeDetails(db, meId) : undefined} />
             )}
           </Section>
         </div>

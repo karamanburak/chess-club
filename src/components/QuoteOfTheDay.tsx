@@ -14,7 +14,7 @@ export async function QuoteOfTheDay({ size = "md", className = "" }: { size?: "s
   }
   return (
     <figure className={`min-w-0 ${className}`}>
-      <blockquote className={`font-display italic text-fg/90 ${size === "lg" ? "text-2xl lg:text-3xl leading-snug" : "text-lg md:text-xl leading-snug"}`}>
+      <blockquote className={`font-display italic text-fg/90 ${size === "lg" ? "text-2xl lg:text-3xl leading-snug" : "text-lg md:text-xl leading-snug"} text-pretty`}>
         “{q.text}”
       </blockquote>
       <figcaption className={`mt-1.5 text-muted tracking-wide ${size === "lg" ? "text-base" : "text-sm"}`}>— {q.by}</figcaption>

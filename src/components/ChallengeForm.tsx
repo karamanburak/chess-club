@@ -16,7 +16,22 @@ import { useToast } from "./Toast";
  * Runs through useActionState so a refused challenge hands the typed values back: the form only clears once a
  * challenge was actually created.
  */
-export function ChallengeForm({ players, me, admin, toId, today }: { players: ChallengeOpponent[]; me: string | null; admin: boolean; toId?: string; today: string }) {
+export function ChallengeForm({
+  players,
+  me,
+  admin,
+  toId,
+  today,
+  last,
+}: {
+  players: ChallengeOpponent[];
+  me: string | null;
+  admin: boolean;
+  toId?: string;
+  today: string;
+  /** Place and time control of the player's last challenge: the form starts with them (`lastChallengeDetails`). */
+  last?: { place: string; timeControl: string };
+}) {
   const { t } = useT();
   const m = t.challenges;
   const toast = useToast();
@@ -70,7 +85,7 @@ export function ChallengeForm({ players, me, admin, toId, today }: { players: Ch
       </div>
       <div>
         <label htmlFor="f-place" className="label">{m.place}</label>
-        <input id="f-place" name="place" required maxLength={80} defaultValue={v.place ?? ""} placeholder={m.placePlaceholder} className="w-full" />
+        <input id="f-place" name="place" required maxLength={80} defaultValue={v.place ?? last?.place ?? ""} placeholder={m.placePlaceholder} className="w-full" />
       </div>
       <div>
         <span className="label">{m.kindLabel}</span>
@@ -90,7 +105,7 @@ export function ChallengeForm({ players, me, admin, toId, today }: { players: Ch
       {kind === "game" && (
         <div>
           <label className="label">{m.timeControl}</label>
-          <TimeControlField defaultValue={v.timeControl ?? ""} />
+          <TimeControlField defaultValue={v.timeControl ?? last?.timeControl ?? ""} />
         </div>
       )}
       {kind === "session" && (

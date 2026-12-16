@@ -253,7 +253,7 @@ function DeadlineBar({
       {canEdit && (
         // Keyed on the stored day, so the form closes once a new one is saved.
         <details key={round.deadline ?? ""} className="group no-print open:basis-full">
-          <summary className="cursor-pointer list-none inline-flex items-center gap-1.5 hover:text-accent">
+          <summary className="tap-link cursor-pointer list-none inline-flex items-center gap-1.5 hover:text-accent">
             {!due && <Icon name="clock" className="h-3.5 w-3.5" />}
             <span className="underline underline-offset-2">{due ? msg.common.edit : m.setDeadline}</span>
           </summary>
