@@ -5,7 +5,7 @@ import { claim, ME, overflows, RUNNING } from "./helpers";
 
 test.describe.configure({ mode: "serial" });
 
-for (const path of ["/", "/tournaments", RUNNING, "/players", "/games", "/challenges", "/stats", "/hall-of-fame", "/pairing"]) {
+for (const path of ["/", "/tournaments", "/tournaments/new", RUNNING, "/players", "/games", "/challenges", "/stats", "/hall-of-fame", "/pairing"]) {
   test(`${path} fits the phone screen`, async ({ page }) => {
     await claim(page);
     await page.goto(path);

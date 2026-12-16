@@ -5,7 +5,7 @@ const en = {
   title: "Tournaments",
   totalN: "{n} total",
   noneYet: "No tournaments yet",
-  noneYetHint: "Create one on the right. Pairings and colors are handled for you.",
+  noneYetHint: "Create one with the button above. Pairings and colors are handled for you.",
   modes: {
     random: { label: "Open pairing", help: "Anyone can meet anyone, regardless of score. Rematches avoided, colors balanced. The round-robin alternative for large groups." },
     swiss: { label: "Swiss", help: "Players on similar scores meet. Standard for larger groups." },
@@ -19,6 +19,8 @@ const en = {
   form: {
     name: "Name",
     namePlaceholder: "e.g. Autumn Blitz 2026",
+    setup: "The tournament",
+    moreOptions: "More options: tiebreaks, bye, Elo",
     date: "Date",
     rounds: "Rounds",
     timeControl: "Time control",
@@ -190,6 +192,7 @@ const en = {
     white: "white",
     black: "black",
     forfeit: "forfeit",
+    legend: "Read across: each row is a player, the numbered columns are the opponents by their place. 1 win, ½ draw, 0 loss, + / – won or lost without play, · not met yet. A bye counts in the points but has no cell.",
   },
   tiebreaks: {
     buchholz: { short: "Bh", label: "Buchholz", help: "Sum of all opponents' points" },
@@ -239,7 +242,7 @@ const de: typeof en = {
   title: "Turniere",
   totalN: "{n} insgesamt",
   noneYet: "Noch keine Turniere",
-  noneYetHint: "Lege rechts eines an. Paarungen und Farben werden für dich erledigt.",
+  noneYetHint: "Lege über den Knopf oben eines an. Paarungen und Farben werden für dich erledigt.",
   modes: {
     random: { label: "Freie Paarung", help: "Jeder kann auf jeden treffen, unabhängig vom Punktestand. Rückspiele werden vermieden, Farben ausgeglichen. Die Rundenturnier-Alternative für große Gruppen." },
     swiss: { label: "Schweizer System", help: "Spieler mit ähnlicher Punktzahl treffen aufeinander. Standard für größere Gruppen." },
@@ -253,6 +256,8 @@ const de: typeof en = {
   form: {
     name: "Name",
     namePlaceholder: "z. B. Herbstblitz 2026",
+    setup: "Das Turnier",
+    moreOptions: "Weitere Optionen: Feinwertung, Freilos, Elo",
     date: "Datum",
     rounds: "Runden",
     timeControl: "Bedenkzeit",
@@ -420,6 +425,7 @@ const de: typeof en = {
     white: "Weiß",
     black: "Schwarz",
     forfeit: "kampflos",
+    legend: "Zeilenweise lesen: jede Zeile ist ein Spieler, die nummerierten Spalten sind die Gegner nach ihrem Platz. 1 Sieg, ½ Remis, 0 Niederlage, + / – kampflos gewonnen oder verloren, · noch nicht gespielt. Ein Freilos zählt bei den Punkten, hat aber kein Feld.",
   },
   tiebreaks: {
     buchholz: { short: "Bh", label: "Buchholz", help: "Summe der Punkte aller Gegner" },

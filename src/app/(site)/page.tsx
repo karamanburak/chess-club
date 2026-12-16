@@ -107,7 +107,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             )}
           </div>
           <div className="hidden lg:flex gap-2">
-            <Link href="/tournaments" className="btn btn-primary">
+            <Link href={member ? "/tournaments/new" : "/tournaments"} className="btn btn-primary">
               <Icon name="trophy" className="h-4 w-4" /> {member ? t.home.newTournament : t.home.tournaments}
             </Link>
             <Link href="/pairing" className="btn">
@@ -359,7 +359,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           {open.length === 0 ? (
             <p className="text-sm text-muted">
               {t.home.nothingRunning}{" "}
-              <Link className="text-accent hover:underline" href="/tournaments">
+              <Link className="text-accent hover:underline" href={member ? "/tournaments/new" : "/tournaments"}>
                 {t.home.createOne}
               </Link>
             </p>

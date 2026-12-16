@@ -17,6 +17,7 @@ function cellLabel(cells: CrossCell[] | undefined, m: Dict["tournaments"]["cross
 /** Server component; the page passes its dictionary as `msg`. */
 export function Crosstable({ rows, table, msg }: { rows: StandingRow[]; table: Map<string, Map<string, CrossCell[]>>; msg: Dict }) {
   return (
+    <>
     <div className="scroll-x">
       <table className="table table-compact text-center">
         <thead>
@@ -57,5 +58,7 @@ export function Crosstable({ rows, table, msg }: { rows: StandingRow[]; table: M
         </tbody>
       </table>
     </div>
+    <p className="px-5 py-3 text-xs text-muted">{msg.tournaments.cross.legend}</p>
+    </>
   );
 }
